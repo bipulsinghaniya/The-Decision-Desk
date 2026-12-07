@@ -80,14 +80,16 @@ test("Full-width dashboard redesign: removes sidebar from all authenticated page
   assert.match(statusPageSrc, /ResearchLoadingHero/);
 });
 
-test("Step 21.6: deriveLiveStages maps real SSE events to 4 user-facing stages and handles retry & polling fallback", () => {
+test("Step 21.6: deriveLiveStages maps real SSE events to 6 user-facing stages and handles retry & polling fallback", () => {
   assert.deepEqual(
     LIVE_STAGES.map((s) => s.label),
     [
-      "Collecting sources",
-      "Analyzing the company",
-      "Checking evidence",
-      "Preparing your report",
+      "Company Discovery",
+      "Intelligence Gathering",
+      "Multi-Agent Analysis",
+      "Evidence Verification",
+      "Committee Evaluation",
+      "Final Report Generation",
     ]
   );
 
@@ -99,40 +101,65 @@ test("Step 21.6: deriveLiveStages maps real SSE events to 4 user-facing stages a
   assert.equal(pollingOnly.stages[0].description, "Research is in progress.");
   assert.equal(pollingOnly.stages[1].status, "upcoming");
 
-  // Collecting sources -> Analyzing the company
+  // Company resolved -> Intelligence Gathering
   state = researchProgressReducer(state, {
     id: 1,
+    type: "COMPANY_RESOLVED",
+    data: { officialDomain: "example.com" },
+  });
+  const gathering = deriveLiveStages(state, { executionStatus: "RUNNING" });
+  assert.equal(gathering.activeIndex, 1);
+  assert.equal(gathering.stages[0].status, "completed");
+  assert.equal(gathering.stages[1].status, "active");
+
+  // Document ready -> Multi-Agent Analysis
+  state = researchProgressReducer(state, {
+    id: 2,
     type: "DOCUMENT_READY",
     data: { sample: true },
   });
   const analyzing = deriveLiveStages(state, { executionStatus: "RUNNING" });
-  assert.equal(analyzing.activeIndex, 1);
-  assert.equal(analyzing.stages[0].status, "completed");
-  assert.equal(analyzing.stages[1].status, "active");
+  assert.equal(analyzing.activeIndex, 2);
+  assert.equal(analyzing.stages[1].status, "completed");
+  assert.equal(analyzing.stages[2].status, "active");
 
-  // Checking evidence + retry plain-language status
+  // Evidence Verification + retry plain-language status
   state = researchProgressReducer(state, {
-    id: 2,
+    id: 3,
     type: "RETRY_STARTED",
     data: { agent: "financial", attempt: 2 },
   });
   const retrying = deriveLiveStages(state, { executionStatus: "RUNNING" });
-  assert.equal(retrying.activeIndex, 2);
-  assert.equal(retrying.stages[0].status, "completed");
-  assert.equal(retrying.stages[1].status, "completed");
-  assert.equal(retrying.stages[2].status, "active");
-  assert.equal(retrying.stages[2].description, "Checking additional evidence.");
+  assert.equal(retrying.activeIndex, 3);
+  assert.equal(retrying.stages[2].status, "completed");
+  assert.equal(retrying.stages[3].status, "active");
+  assert.equal(retrying.stages[3].description, "Checking additional evidence.");
 
-  // Preparing your report
+  // Committee Evaluation
   state = researchProgressReducer(state, {
-    id: 3,
+    id: 4,
     type: "COMMITTEE_STARTED",
     data: {},
   });
-  const preparing = deriveLiveStages(state, { executionStatus: "RUNNING" });
-  assert.equal(preparing.activeIndex, 3);
-  assert.equal(preparing.stages[2].status, "completed");
-  assert.equal(preparing.stages[3].status, "active");
+  const committee = deriveLiveStages(state, { executionStatus: "RUNNING" });
+  assert.equal(committee.activeIndex, 4);
+  assert.equal(committee.stages[3].status, "completed");
+  assert.equal(committee.stages[4].status, "active");
+
+  // Final Report Generation
+  state = researchProgressReducer(state, {
+    id: 5,
+    type: "REPORT_SAVING",
+    data: {},
+  });
+  const saving = deriveLiveStages(state, { executionStatus: "RUNNING" });
+  assert.equal(saving.activeIndex, 5);
+  assert.equal(saving.stages[4].status, "completed");
+  assert.equal(saving.stages[5].status, "active");
+
+  // Terminal FINISHED marks all 6 stages completed
+  const finished = deriveLiveStages(state, { executionStatus: "FINISHED" });
+  assert.equal(finished.stages.every((s) => s.status === "completed"), true);
 });
 
 test("Step 21.6: LiveResearchProgress omits raw activity feed, agent names, timestamps, and timers", () => {
@@ -142,6 +169,11 @@ test("Step 21.6: LiveResearchProgress omits raw activity feed, agent names, time
   assert.equal(src.includes("Attempt"), false);
   assert.equal(src.includes("formatTime"), false);
   assert.match(src, /deriveLiveStages/);
+  assert.match(src, /stages complete/);
+  assert.match(src, /Completed/);
+  assert.match(src, /Processing…/);
+  assert.match(src, /Pending/);
+  assert.match(src, /SegmentedSpinner/);
 });
 
 test("Step 21.6: ResearchStatusPage auto-scrolls once only when navigated fromSearch and preserves scroll otherwise", () => {
@@ -162,19 +194,17 @@ test("Section details reflect real stream events and survive another agent's ana
   ].reduce(researchProgressReducer, createInitialProgress());
 
   const { activeIndex, stages } = deriveLiveStages(state);
-  assert.equal(activeIndex, 2);
-  assert.deepEqual(stages[0].details, [
-    "Official website: example.com",
-    "Annual report sample loaded",
-  ]);
-  assert.deepEqual(stages[1].details, ["Analysis received for 1 of 4 research areas"]);
-  assert.deepEqual(stages[2].details, ["1 of 4 research areas verified"]);
+  assert.equal(activeIndex, 3);
+  assert.deepEqual(stages[0].details, ["Official website: example.com"]);
+  assert.deepEqual(stages[1].details, ["Annual report sample loaded"]);
+  assert.deepEqual(stages[2].details, ["Analysis received for 1 of 4 research areas"]);
+  assert.deepEqual(stages[3].details, ["1 of 4 research areas verified"]);
 
-  const preparing = deriveLiveStages(
+  const committee = deriveLiveStages(
     researchProgressReducer(state, { type: "COMMITTEE_SKIPPED" })
   );
-  assert.equal(preparing.activeIndex, 3);
-  assert.match(preparing.stages[3].details[0], /limited report/);
+  assert.equal(committee.activeIndex, 4);
+  assert.match(committee.stages[4].details[0], /limited report/);
 });
 
 test("Verification remains the current milestone after an analysis event for that agent", () => {
@@ -183,7 +213,7 @@ test("Verification remains the current milestone after an analysis event for tha
     { type: "AGENT_COMPLETED", data: { agent: "news", attempt: 1 } },
   ].reduce(researchProgressReducer, createInitialProgress());
 
-  assert.equal(deriveLiveStages(state).activeIndex, 2);
+  assert.equal(deriveLiveStages(state).activeIndex, 3);
 });
 
 test("V2 UI: FinancialSnapshot handles missing metrics as N/A and AgentVerification labels PARTIALLY USABLE", () => {

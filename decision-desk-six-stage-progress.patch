@@ -1,0 +1,501 @@
+diff --git a/frontend/src/components/LiveResearchProgress.jsx b/frontend/src/components/LiveResearchProgress.jsx
+index 7381fb6..87ad807 100644
+--- a/frontend/src/components/LiveResearchProgress.jsx
++++ b/frontend/src/components/LiveResearchProgress.jsx
+@@ -1,4 +1,5 @@
+ import { useEffect, useRef } from "react";
++import { Check, Loader } from "lucide-react";
+ import { deriveLiveStages } from "../utils/liveStageMapper.js";
+ 
+ const CONNECTION_LABELS = {
+@@ -68,16 +69,16 @@ export default function LiveResearchProgress({
+         </div>
+         <div className="research-pipeline-meter">
+           <progress
+-            aria-label="Completed research sections"
++            aria-label="Completed research stages"
+             value={completedCount}
+             max={stages.length}
+           />
+-          <span>{completedCount} of {stages.length} sections complete</span>
++          <span>{completedCount} of {stages.length} stages complete</span>
+         </div>
+       </header>
+ 
+       <ol className="research-pipeline-sections">
+-        {stages.map((stage, index) => {
++        {stages.map((stage) => {
+           const active = stage.status === "active";
+           const complete = stage.status === "completed";
+ 
+@@ -90,13 +91,14 @@ export default function LiveResearchProgress({
+             >
+               <div className="research-pipeline-section-head">
+                 <h3>
+-                  <span className="research-pipeline-number">
+-                    {String(index + 1).padStart(2, "0")}
++                  <span className="research-pipeline-indicator" aria-hidden="true">
++                    {complete && <Check size={12} strokeWidth={3} />}
++                    {active && <Loader size={20} className="research-pipeline-spinner" />}
+                   </span>
+                   {stage.label}
+                 </h3>
+                 <span className="research-pipeline-state">
+-                  {complete ? "Complete" : active ? "In progress" : "Waiting"}
++                  {complete ? "Completed" : active ? "Processing…" : "Pending"}
+                 </span>
+               </div>
+               {(active || stage.details.length > 0) && (
+diff --git a/frontend/src/styles/midnight-emerald.css b/frontend/src/styles/midnight-emerald.css
+index b567dd4..07aeb72 100644
+--- a/frontend/src/styles/midnight-emerald.css
++++ b/frontend/src/styles/midnight-emerald.css
+@@ -976,20 +976,20 @@ summary {
+   padding: 0;
+   margin: 14px 0 0;
+   display: grid;
+-  gap: 12px;
++  gap: 8px;
+   list-style: none;
+ }
+ 
+ .research-pipeline-section {
+   border: 1px solid var(--border);
+-  border-radius: 14px;
++  border-radius: 10px;
+   background: #0d1713;
+ }
+ 
+ .research-pipeline-active {
+-  border-color: #489e7b;
+-  background: linear-gradient(105deg, #142e24, #0e1e18 65%);
+-  box-shadow: 0 10px 25px #0004;
++  border-color: #35775e;
++  background: linear-gradient(105deg, #142e24, #0e2119 65%);
++  box-shadow: inset 0 0 20px #34d3990a;
+ }
+ 
+ .research-pipeline-section-head {
+@@ -998,27 +998,60 @@ summary {
+   align-items: center;
+   justify-content: space-between;
+   gap: 8px 14px;
+-  padding: 15px 18px;
++  padding: 11px 14px;
+ }
+ 
+ .research-pipeline-section-head h3 {
+   display: flex;
+   align-items: center;
+-  gap: 12px;
++  gap: 10px;
++  margin: 0;
++  font-size: 1rem;
+ }
+ 
+ .research-pipeline-upcoming h3 {
+   color: var(--muted);
+ }
+ 
+-.research-pipeline-number {
+-  min-width: 31px;
+-  padding: 4px 5px;
+-  border: 1px solid var(--border);
+-  border-radius: 6px;
+-  text-align: center;
+-  font: 700 0.75rem/1.2 ui-monospace, monospace;
+-  color: var(--muted);
++.research-pipeline-indicator {
++  display: inline-grid;
++  place-items: center;
++  inline-size: 18px;
++  block-size: 18px;
++  flex: 0 0 18px;
++  border-radius: 50%;
++  color: var(--mint);
++}
++
++.research-pipeline-upcoming .research-pipeline-indicator {
++  background: #50685e;
++}
++
++.research-pipeline-completed .research-pipeline-indicator {
++  background: var(--mint);
++  color: #072318;
++}
++
++.research-pipeline-spinner {
++  animation: research-stage-spin 1s steps(8) infinite;
++}
++
++.research-pipeline-spinner path:nth-of-type(2n) {
++  opacity: 0.6;
++}
++
++.research-pipeline-spinner path:nth-of-type(n + 4) {
++  opacity: 0.3;
++}
++
++@keyframes research-stage-spin {
++  to { transform: rotate(1turn); }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .research-pipeline-spinner {
++    animation: none;
++  }
+ }
+ 
+ .research-pipeline-state {
+@@ -1032,9 +1065,8 @@ summary {
+ }
+ 
+ .research-pipeline-section-body {
+-  border-top: 1px solid var(--border);
+-  padding: 12px 18px 14px;
+-  font-size: 0.9rem;
++  padding: 0 14px 11px 42px;
++  font-size: 0.85rem;
+   overflow-wrap: anywhere;
+ }
+ 
+diff --git a/frontend/src/utils/liveStageMapper.js b/frontend/src/utils/liveStageMapper.js
+index 49698c3..b9354f9 100644
+--- a/frontend/src/utils/liveStageMapper.js
++++ b/frontend/src/utils/liveStageMapper.js
+@@ -1,101 +1,90 @@
+ export const LIVE_STAGES = [
+   {
+-    id: "collecting_sources",
+-    label: "Collecting sources",
+-    description:
+-      "Finding the official company website and gathering annual report and web sources.",
++    id: "company_discovery",
++    label: "Company Discovery",
++    description: "Identifying the company and its official website.",
+   },
+   {
+-    id: "analyzing_company",
+-    label: "Analyzing the company",
+-    description:
+-      "Reviewing financial, market, news, and risk information.",
++    id: "intelligence_gathering",
++    label: "Intelligence Gathering",
++    description: "Gathering sources, including annual reports when available.",
+   },
+   {
+-    id: "checking_evidence",
+-    label: "Checking evidence",
+-    description:
+-      "Verifying claims against retrieved source excerpts.",
++    id: "multi_agent_analysis",
++    label: "Multi-Agent Analysis",
++    description: "Reviewing financial, market, news, and risk information.",
++  },
++  {
++    id: "evidence_verification",
++    label: "Evidence Verification",
++    description: "Checking claims against their sources.",
+     retryDescription: "Checking additional evidence.",
+   },
+   {
+-    id: "preparing_report",
+-    label: "Preparing your report",
+-    description:
+-      "Synthesizing verified findings and saving your research report.",
++    id: "committee_evaluation",
++    label: "Committee Evaluation",
++    description: "Evaluating verified findings and available valuation evidence.",
++  },
++  {
++    id: "final_report_generation",
++    label: "Final Report Generation",
++    description: "Saving the research report and its citations.",
+   },
+ ];
+ 
+ export function deriveLiveStages(progress, research = null) {
+   const agents = Object.values(progress?.agents || {});
++  const documentStatus = progress?.documentStatus;
++  const committeeStatus = progress?.committeeStatus;
++  const resolvedDomain = progress?.officialDomain || research?.officialDomain;
+   const hasRetried = agents.some(
+-    (a) => a.status === "RETRYING" || (a.attempt && a.attempt > 1)
++    (agent) => agent.status === "RETRYING" || agent.attempt > 1
+   );
+-
+   const hasVerificationStage =
+     progress?.verificationStarted === true ||
+     hasRetried ||
+-    agents.some((a) =>
+-      ["VERIFYING", "VERIFIED", "REJECTED", "RETRYING"].includes(a.status)
++    agents.some((agent) =>
++      ["VERIFYING", "VERIFIED", "REJECTED"].includes(agent.status)
+     );
+-
+   const hasAnalysisStage =
+-    agents.some((a) =>
+-      ["RESEARCHING", "ANALYSIS_READY", "FAILED"].includes(a.status)
+-    ) ||
+-    progress?.documentStatus === "COMPLETED" ||
+-    progress?.documentStatus === "UNAVAILABLE";
+-
+-  const hasReportStage =
+-    progress?.reportStatus === "SAVING" ||
+-    progress?.reportStatus === "COMPLETED" ||
+-    ["RUNNING", "COMPLETED", "FALLBACK_REPORT", "FAILED"].includes(
+-      progress?.committeeStatus
++    ["COMPLETED", "UNAVAILABLE"].includes(documentStatus) ||
++    agents.some((agent) =>
++      ["RESEARCHING", "ANALYSIS_READY", "FAILED"].includes(agent.status)
+     );
++  const hasCommitteeStage = ["RUNNING", "COMPLETED", "FALLBACK_REPORT", "FAILED"]
++    .includes(committeeStatus);
++  const hasReportStage = ["SAVING", "COMPLETED"].includes(progress?.reportStatus);
++  const allCompleted =
++    progress?.executionStatus === "FINISHED" || research?.executionStatus === "FINISHED";
+ 
+-  const hasEvents =
+-    (progress?.activity?.length || 0) > 0 ||
+-    hasReportStage ||
+-    hasVerificationStage ||
+-    hasAnalysisStage ||
+-    progress?.documentStatus === "PREPARING" ||
+-    Boolean(progress?.officialDomain);
+-
+-  let activeIndex = 0;
+-  if (hasReportStage) {
+-    activeIndex = 3;
+-  } else if (hasVerificationStage) {
+-    activeIndex = 2;
+-  } else if (hasAnalysisStage) {
+-    activeIndex = 1;
+-  } else {
+-    activeIndex = 0;
+-  }
++  const stageSignals = [
++    true,
++    Boolean(resolvedDomain) || documentStatus === "PREPARING",
++    hasAnalysisStage,
++    hasVerificationStage,
++    hasCommitteeStage,
++    hasReportStage || allCompleted,
++  ];
++  const activeIndex = stageSignals.lastIndexOf(true);
++  const hasEvents = activeIndex > 0 || (progress?.activity?.length || 0) > 0;
++  const pollingFallbackOnly = !hasEvents && research?.executionStatus === "RUNNING";
+ 
+-  const allCompleted = progress?.executionStatus === "FINISHED";
+-  const pollingFallbackOnly =
+-    !hasEvents && research?.executionStatus === "RUNNING";
+-
+-  const resolvedDomain = progress?.officialDomain || research?.officialDomain;
+   const analysisCount = agents.filter((agent) => agent.analysisReady).length;
+   const verifiedCount = agents.filter((agent) => agent.status === "VERIFIED").length;
+-  const sourceDetails = [
+-    resolvedDomain ? `Official website: ${resolvedDomain}` : null,
+-    progress?.documentStatus === "COMPLETED"
+-      ? progress.sample ? "Annual report sample loaded" : "Annual report loaded"
+-      : progress?.documentStatus === "UNAVAILABLE"
+-        ? "Annual report unavailable. Research can use other sources."
+-        : null,
+-  ].filter(Boolean);
+   const stageDetails = {
+-    collecting_sources: sourceDetails,
+-    analyzing_company: analysisCount
++    company_discovery: resolvedDomain ? [`Official website: ${resolvedDomain}`] : [],
++    intelligence_gathering: documentStatus === "COMPLETED"
++      ? [progress.sample ? "Annual report sample loaded" : "Annual report loaded"]
++      : documentStatus === "UNAVAILABLE"
++        ? ["Annual report unavailable. Research can use other sources."]
++        : [],
++    multi_agent_analysis: analysisCount
+       ? [`Analysis received for ${analysisCount} of ${agents.length} research areas`]
+       : [],
+-    checking_evidence: verifiedCount
++    evidence_verification: verifiedCount
+       ? [`${verifiedCount} of ${agents.length} research areas verified`]
+       : [],
+-    preparing_report: progress?.committeeStatus === "FALLBACK_REPORT"
++    committee_evaluation: committeeStatus === "FALLBACK_REPORT"
+       ? ["Preparing a limited report from the available evidence"]
+       : [],
+   };
+@@ -109,7 +98,7 @@ export function deriveLiveStages(progress, research = null) {
+     }
+ 
+     let description = stage.description;
+-    if (index === 2 && hasRetried && status === "active") {
++    if (hasRetried && stage.retryDescription && status === "active") {
+       description = stage.retryDescription;
+     }
+     if (pollingFallbackOnly && status === "active") {
+@@ -124,11 +113,5 @@ export function deriveLiveStages(progress, research = null) {
+     };
+   });
+ 
+-  return {
+-    stages,
+-    activeIndex,
+-    hasRetried,
+-    hasEvents,
+-    pollingFallbackOnly,
+-  };
++  return { stages, activeIndex, hasRetried, hasEvents, pollingFallbackOnly };
+ }
+diff --git a/frontend/tests/researchUiFlow.test.js b/frontend/tests/researchUiFlow.test.js
+index 40ece6e..3646078 100644
+--- a/frontend/tests/researchUiFlow.test.js
++++ b/frontend/tests/researchUiFlow.test.js
+@@ -80,59 +80,49 @@ test("Full-width dashboard redesign: removes sidebar from all authenticated page
+   assert.match(statusPageSrc, /ResearchLoadingHero/);
+ });
+ 
+-test("Step 21.6: deriveLiveStages maps real SSE events to 4 user-facing stages and handles retry & polling fallback", () => {
+-  assert.deepEqual(
+-    LIVE_STAGES.map((s) => s.label),
+-    [
+-      "Collecting sources",
+-      "Analyzing the company",
+-      "Checking evidence",
+-      "Preparing your report",
+-    ]
+-  );
++test("Live progress advances through six stages using existing research events", () => {
++  assert.deepEqual(LIVE_STAGES.map((stage) => stage.label), [
++    "Company Discovery",
++    "Intelligence Gathering",
++    "Multi-Agent Analysis",
++    "Evidence Verification",
++    "Committee Evaluation",
++    "Final Report Generation",
++  ]);
+ 
+-  // Polling-only fallback (no SSE events yet, RUNNING in DB)
++  const research = { executionStatus: "RUNNING" };
+   let state = createInitialProgress();
+-  const pollingOnly = deriveLiveStages(state, { executionStatus: "RUNNING" });
++  const pollingOnly = deriveLiveStages(state, research);
+   assert.equal(pollingOnly.activeIndex, 0);
+-  assert.equal(pollingOnly.stages[0].status, "active");
+   assert.equal(pollingOnly.stages[0].description, "Research is in progress.");
+-  assert.equal(pollingOnly.stages[1].status, "upcoming");
+-
+-  // Collecting sources -> Analyzing the company
+-  state = researchProgressReducer(state, {
+-    id: 1,
+-    type: "DOCUMENT_READY",
+-    data: { sample: true },
+-  });
+-  const analyzing = deriveLiveStages(state, { executionStatus: "RUNNING" });
+-  assert.equal(analyzing.activeIndex, 1);
+-  assert.equal(analyzing.stages[0].status, "completed");
+-  assert.equal(analyzing.stages[1].status, "active");
+-
+-  // Checking evidence + retry plain-language status
+-  state = researchProgressReducer(state, {
+-    id: 2,
+-    type: "RETRY_STARTED",
+-    data: { agent: "financial", attempt: 2 },
+-  });
+-  const retrying = deriveLiveStages(state, { executionStatus: "RUNNING" });
+-  assert.equal(retrying.activeIndex, 2);
+-  assert.equal(retrying.stages[0].status, "completed");
+-  assert.equal(retrying.stages[1].status, "completed");
+-  assert.equal(retrying.stages[2].status, "active");
+-  assert.equal(retrying.stages[2].description, "Checking additional evidence.");
+-
+-  // Preparing your report
+-  state = researchProgressReducer(state, {
+-    id: 3,
+-    type: "COMMITTEE_STARTED",
+-    data: {},
+-  });
+-  const preparing = deriveLiveStages(state, { executionStatus: "RUNNING" });
+-  assert.equal(preparing.activeIndex, 3);
+-  assert.equal(preparing.stages[2].status, "completed");
+-  assert.equal(preparing.stages[3].status, "active");
++
++  const transitions = [
++    { type: "COMPANY_RESOLVED", data: { officialDomain: "example.com" } },
++    { type: "DOCUMENT_READY", data: { sample: true } },
++    { type: "RETRY_STARTED", data: { agent: "financial", attempt: 2 } },
++    { type: "COMMITTEE_STARTED" },
++    { type: "REPORT_SAVING" },
++  ];
++
++  for (const [index, event] of transitions.entries()) {
++    state = researchProgressReducer(state, event);
++    const { stages, activeIndex } = deriveLiveStages(state, research);
++    assert.equal(activeIndex, index + 1, event.type);
++    assert.deepEqual(
++      stages.map((stage) => stage.status),
++      LIVE_STAGES.map((_, i) => i < activeIndex ? "completed" : i === activeIndex ? "active" : "upcoming")
++    );
++    if (event.type === "RETRY_STARTED") {
++      assert.equal(stages[activeIndex].description, "Checking additional evidence.");
++    }
++  }
++
++  for (const finished of [
++    deriveLiveStages(researchProgressReducer(state, { type: "RESEARCH_COMPLETED" })),
++    deriveLiveStages(createInitialProgress(), { executionStatus: "FINISHED" }),
++  ]) {
++    assert.ok(finished.stages.every((stage) => stage.status === "completed"));
++  }
+ });
+ 
+ test("Step 21.6: LiveResearchProgress omits raw activity feed, agent names, timestamps, and timers", () => {
+@@ -142,6 +132,8 @@ test("Step 21.6: LiveResearchProgress omits raw activity feed, agent names, time
+   assert.equal(src.includes("Attempt"), false);
+   assert.equal(src.includes("formatTime"), false);
+   assert.match(src, /deriveLiveStages/);
++  assert.match(src, /active && <Loader/);
++  assert.match(src, /aria-current=\{active \? "step"/);
+ });
+ 
+ test("Step 21.6: ResearchStatusPage auto-scrolls once only when navigated fromSearch and preserves scroll otherwise", () => {
+@@ -162,19 +154,18 @@ test("Section details reflect real stream events and survive another agent's ana
+   ].reduce(researchProgressReducer, createInitialProgress());
+ 
+   const { activeIndex, stages } = deriveLiveStages(state);
+-  assert.equal(activeIndex, 2);
+-  assert.deepEqual(stages[0].details, [
+-    "Official website: example.com",
+-    "Annual report sample loaded",
+-  ]);
+-  assert.deepEqual(stages[1].details, ["Analysis received for 1 of 4 research areas"]);
+-  assert.deepEqual(stages[2].details, ["1 of 4 research areas verified"]);
++  assert.equal(activeIndex, 3);
++  assert.deepEqual(stages[0].details, ["Official website: example.com"]);
++  assert.deepEqual(stages[1].details, ["Annual report sample loaded"]);
++  assert.deepEqual(stages[2].details, ["Analysis received for 1 of 4 research areas"]);
++  assert.deepEqual(stages[3].details, ["1 of 4 research areas verified"]);
+ 
+   const preparing = deriveLiveStages(
+     researchProgressReducer(state, { type: "COMMITTEE_SKIPPED" })
+   );
+-  assert.equal(preparing.activeIndex, 3);
+-  assert.match(preparing.stages[3].details[0], /limited report/);
++  assert.equal(preparing.activeIndex, 4);
++  assert.match(preparing.stages[4].details[0], /limited report/);
++  assert.equal(preparing.stages[5].status, "upcoming");
+ });
+ 
+ test("Verification remains the current milestone after an analysis event for that agent", () => {
+@@ -183,7 +174,7 @@ test("Verification remains the current milestone after an analysis event for tha
+     { type: "AGENT_COMPLETED", data: { agent: "news", attempt: 1 } },
+   ].reduce(researchProgressReducer, createInitialProgress());
+ 
+-  assert.equal(deriveLiveStages(state).activeIndex, 2);
++  assert.equal(deriveLiveStages(state).activeIndex, 3);
+ });
+ 
+ test("V2 UI: FinancialSnapshot handles missing metrics as N/A and AgentVerification labels PARTIALLY USABLE", () => {
+
+
+
+
+
+
+

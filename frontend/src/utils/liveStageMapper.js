@@ -1,28 +1,34 @@
 export const LIVE_STAGES = [
   {
-    id: "collecting_sources",
-    label: "Collecting sources",
-    description:
-      "Finding the official company website and gathering annual report and web sources.",
+    id: "company_discovery",
+    label: "Company Discovery",
+    description: "Resolving official company identity and domain.",
   },
   {
-    id: "analyzing_company",
-    label: "Analyzing the company",
-    description:
-      "Reviewing financial, market, news, and risk information.",
+    id: "intelligence_gathering",
+    label: "Intelligence Gathering",
+    description: "Collecting annual reports, financial data, and web sources.",
   },
   {
-    id: "checking_evidence",
-    label: "Checking evidence",
-    description:
-      "Verifying claims against retrieved source excerpts.",
+    id: "multi_agent_analysis",
+    label: "Multi-Agent Analysis",
+    description: "Analyzing financial, market, news, and risk findings.",
+  },
+  {
+    id: "evidence_verification",
+    label: "Evidence Verification",
+    description: "Verifying claims against retrieved source excerpts.",
     retryDescription: "Checking additional evidence.",
   },
   {
-    id: "preparing_report",
-    label: "Preparing your report",
-    description:
-      "Synthesizing verified findings and saving your research report.",
+    id: "committee_evaluation",
+    label: "Committee Evaluation",
+    description: "Evaluating business outlook, scorecard, and valuation.",
+  },
+  {
+    id: "final_report_generation",
+    label: "Final Report Generation",
+    description: "Synthesizing verified findings and saving your report.",
   },
 ];
 
@@ -32,12 +38,10 @@ export function deriveLiveStages(progress, research = null) {
     (a) => a.status === "RETRYING" || (a.attempt && a.attempt > 1)
   );
 
-  const hasVerificationStage =
-    progress?.verificationStarted === true ||
-    hasRetried ||
-    agents.some((a) =>
-      ["VERIFYING", "VERIFIED", "REJECTED", "RETRYING"].includes(a.status)
-    );
+  const resolvedDomain = progress?.officialDomain || research?.officialDomain;
+
+  const hasIntelligenceStage =
+    Boolean(resolvedDomain) || progress?.documentStatus === "PREPARING";
 
   const hasAnalysisStage =
     agents.some((a) =>
@@ -46,58 +50,75 @@ export function deriveLiveStages(progress, research = null) {
     progress?.documentStatus === "COMPLETED" ||
     progress?.documentStatus === "UNAVAILABLE";
 
-  const hasReportStage =
-    progress?.reportStatus === "SAVING" ||
-    progress?.reportStatus === "COMPLETED" ||
-    ["RUNNING", "COMPLETED", "FALLBACK_REPORT", "FAILED"].includes(
-      progress?.committeeStatus
+  const hasVerificationStage =
+    progress?.verificationStarted === true ||
+    hasRetried ||
+    agents.some((a) =>
+      ["VERIFYING", "VERIFIED", "REJECTED", "RETRYING"].includes(a.status)
     );
+
+  const hasCommitteeStage = ["RUNNING", "COMPLETED", "FALLBACK_REPORT", "FAILED"].includes(
+    progress?.committeeStatus
+  );
+
+  const hasFinalReportStage =
+    progress?.reportStatus === "SAVING" ||
+    progress?.reportStatus === "COMPLETED";
 
   const hasEvents =
     (progress?.activity?.length || 0) > 0 ||
-    hasReportStage ||
+    hasFinalReportStage ||
+    hasCommitteeStage ||
     hasVerificationStage ||
     hasAnalysisStage ||
-    progress?.documentStatus === "PREPARING" ||
-    Boolean(progress?.officialDomain);
+    hasIntelligenceStage;
 
   let activeIndex = 0;
-  if (hasReportStage) {
-    activeIndex = 3;
+  if (hasFinalReportStage) {
+    activeIndex = 5;
+  } else if (hasCommitteeStage) {
+    activeIndex = 4;
   } else if (hasVerificationStage) {
-    activeIndex = 2;
+    activeIndex = 3;
   } else if (hasAnalysisStage) {
+    activeIndex = 2;
+  } else if (hasIntelligenceStage) {
     activeIndex = 1;
   } else {
     activeIndex = 0;
   }
 
-  const allCompleted = progress?.executionStatus === "FINISHED";
+  const allCompleted =
+    progress?.executionStatus === "FINISHED" ||
+    research?.executionStatus === "FINISHED";
   const pollingFallbackOnly =
     !hasEvents && research?.executionStatus === "RUNNING";
 
-  const resolvedDomain = progress?.officialDomain || research?.officialDomain;
   const analysisCount = agents.filter((agent) => agent.analysisReady).length;
   const verifiedCount = agents.filter((agent) => agent.status === "VERIFIED").length;
-  const sourceDetails = [
-    resolvedDomain ? `Official website: ${resolvedDomain}` : null,
-    progress?.documentStatus === "COMPLETED"
-      ? progress.sample ? "Annual report sample loaded" : "Annual report loaded"
-      : progress?.documentStatus === "UNAVAILABLE"
-        ? "Annual report unavailable. Research can use other sources."
-        : null,
-  ].filter(Boolean);
+
   const stageDetails = {
-    collecting_sources: sourceDetails,
-    analyzing_company: analysisCount
+    company_discovery: resolvedDomain ? [`Official website: ${resolvedDomain}`] : [],
+    intelligence_gathering: [
+      progress?.documentStatus === "COMPLETED"
+        ? progress.sample
+          ? "Annual report sample loaded"
+          : "Annual report loaded"
+        : progress?.documentStatus === "UNAVAILABLE"
+          ? "Annual report unavailable. Research can use other sources."
+          : null,
+    ].filter(Boolean),
+    multi_agent_analysis: analysisCount
       ? [`Analysis received for ${analysisCount} of ${agents.length} research areas`]
       : [],
-    checking_evidence: verifiedCount
+    evidence_verification: verifiedCount
       ? [`${verifiedCount} of ${agents.length} research areas verified`]
       : [],
-    preparing_report: progress?.committeeStatus === "FALLBACK_REPORT"
-      ? ["Preparing a limited report from the available evidence"]
-      : [],
+    committee_evaluation:
+      progress?.committeeStatus === "FALLBACK_REPORT"
+        ? ["Preparing a limited report from the available evidence"]
+        : [],
+    final_report_generation: [],
   };
 
   const stages = LIVE_STAGES.map((stage, index) => {
@@ -109,7 +130,7 @@ export function deriveLiveStages(progress, research = null) {
     }
 
     let description = stage.description;
-    if (index === 2 && hasRetried && status === "active") {
+    if (index === 3 && hasRetried && status === "active") {
       description = stage.retryDescription;
     }
     if (pollingFallbackOnly && status === "active") {
