@@ -10,6 +10,7 @@ import {
   createInitialProgress,
   researchProgressReducer,
 } from "../src/utils/researchProgressReducer.js";
+import { evaluatePassword } from "../src/utils/passwordValidation.js";
 
 const frontendRoot = path.resolve(import.meta.dirname, "..");
 
@@ -78,6 +79,22 @@ test("Full-width dashboard redesign: removes sidebar from all authenticated page
 
   const statusPageSrc = readSrc("src/pages/ResearchStatusPage.jsx");
   assert.match(statusPageSrc, /ResearchLoadingHero/);
+
+  assert.equal(evaluatePassword("short").allValid, false);
+  assert.equal(evaluatePassword("lowercase1!").allValid, false);
+  assert.equal(evaluatePassword("NoNumber!").allValid, false);
+  assert.equal(evaluatePassword("NoSpecial1").allValid, false);
+  assert.equal(evaluatePassword("StrongPass1!").allValid, true);
+
+  const fieldSrc = readSrc("src/components/Field.jsx");
+  assert.match(fieldSrc, /EyeOff/);
+  assert.match(fieldSrc, /type="button"/);
+
+  const validationSrc = readSrc("src/utils/passwordValidation.js");
+  assert.match(validationSrc, /Minimum 8 characters/);
+  const reqSrc = readSrc("src/components/PasswordRequirements.jsx");
+  assert.match(reqSrc, /✓ Passwords match/);
+  assert.match(reqSrc, /Passwords do not match/);
 });
 
 test("Step 21.6: deriveLiveStages maps real SSE events to 6 user-facing stages and handles retry & polling fallback", () => {

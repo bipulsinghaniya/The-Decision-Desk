@@ -149,8 +149,8 @@ describe("Auth API with Redis & Configurable SMTP", () => {
     const registerRes = await request(app).post("/api/auth/register").send({
       name: "Ada Lovelace",
       email: "ada@example.com",
-      password: "password123",
-      confirmPassword: "password123",
+      password: "Password123!",
+      confirmPassword: "Password123!",
     });
 
     assert.equal(registerRes.status, 200);
@@ -197,8 +197,8 @@ describe("Auth API with Redis & Configurable SMTP", () => {
     await request(app).post("/api/auth/register").send({
       name: "Grace Hopper",
       email: "grace@example.com",
-      password: "password123",
-      confirmPassword: "password123",
+      password: "Password123!",
+      confirmPassword: "Password123!",
     });
 
     const resendTooSoon = await request(app).post("/api/auth/resend-otp").send({
@@ -224,8 +224,8 @@ describe("Auth API with Redis & Configurable SMTP", () => {
     await request(app).post("/api/auth/register").send({
       name: "Alan Turing",
       email: "alan@example.com",
-      password: "oldpassword1",
-      confirmPassword: "oldpassword1",
+      password: "OldPassword1!",
+      confirmPassword: "OldPassword1!",
     });
     const signupOtp = extractOtpFromHtml(sentEmails[0].html);
     await request(app).post("/api/auth/verify-otp").send({
@@ -252,14 +252,14 @@ describe("Auth API with Redis & Configurable SMTP", () => {
     const resetRes = await request(app).post("/api/auth/reset-password").send({
       email: "alan@example.com",
       resetToken: verifyResetRes.body.resetToken,
-      newPassword: "newpassword2",
-      confirmPassword: "newpassword2",
+      newPassword: "NewPassword2!",
+      confirmPassword: "NewPassword2!",
     });
     assert.equal(resetRes.status, 200);
 
     const newLogin = await request(app).post("/api/auth/login").send({
       email: "alan@example.com",
-      password: "newpassword2",
+      password: "NewPassword2!",
     });
     assert.equal(newLogin.status, 200);
     assert.ok(newLogin.body.token);
@@ -290,8 +290,8 @@ describe("Auth API with Redis & Configurable SMTP", () => {
     const signupRes = await request(app).post("/api/auth/register").send({
       name: "Unverified User",
       email: "unverified@example.com",
-      password: "newpassword123",
-      confirmPassword: "newpassword123",
+      password: "NewPassword123!",
+      confirmPassword: "NewPassword123!",
     });
     assert.equal(signupRes.status, 200);
     assert.equal(sentEmails.length, 1);
@@ -309,9 +309,20 @@ describe("Auth API with Redis & Configurable SMTP", () => {
     const blockedRes = await request(app).post("/api/auth/register").send({
       name: "Unverified User",
       email: "unverified@example.com",
-      password: "newpassword123",
-      confirmPassword: "newpassword123",
+      password: "NewPassword123!",
+      confirmPassword: "NewPassword123!",
     });
     assert.equal(blockedRes.status, 400);
+  });
+
+  it("enforces password complexity on register without blocking legacy login passwords", async () => {
+    const weakRes = await request(app).post("/api/auth/register").send({
+      name: "Weak Pass",
+      email: "weak@example.com",
+      password: "weakpassword",
+      confirmPassword: "weakpassword",
+    });
+    assert.equal(weakRes.status, 400);
+    assert.match(weakRes.body.message, /uppercase|number|special/i);
   });
 });

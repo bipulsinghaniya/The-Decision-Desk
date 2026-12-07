@@ -3,8 +3,13 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthShell from "../components/AuthShell";
 import Button from "../components/Button";
 import Field from "../components/Field";
+import {
+  PasswordMatchStatus,
+  PasswordRequirements,
+} from "../components/PasswordRequirements";
 import { getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { evaluatePassword } from "../utils/passwordValidation";
 
 export default function ResetPasswordPage() {
   const { verifyResetOtp, forgotPassword, resetPassword } = useAuth();
@@ -22,6 +27,10 @@ export default function ResetPasswordPage() {
   const [cooldown, setCooldown] = useState(location.state?.resendAfterSeconds || 0);
   const [error, setError] = useState("");
   const [status, setStatus] = useState(location.state?.message || "");
+  const passwordEval = evaluatePassword(newPassword);
+  const passwordsMatch =
+    Boolean(confirmPassword) && newPassword === confirmPassword;
+  const canSubmitReset = passwordEval.allValid && passwordsMatch;
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;
@@ -79,12 +88,12 @@ export default function ResetPasswordPage() {
     setError("");
     setStatus("");
 
-    if (newPassword.length < 6) {
-      setError("New password must be at least 6 characters.");
+    if (!passwordEval.allValid) {
+      setError(passwordEval.firstError || "New password does not meet requirements.");
       return;
     }
 
-    if (newPassword !== confirmPassword) {
+    if (!passwordsMatch) {
       setError("Passwords do not match.");
       return;
     }
@@ -180,6 +189,7 @@ export default function ResetPasswordPage() {
             onChange={(e) => setNewPassword(e.target.value)}
             required
           />
+          <PasswordRequirements password={newPassword} />
           <Field
             label="Confirm password"
             type="password"
@@ -188,7 +198,11 @@ export default function ResetPasswordPage() {
             onChange={(e) => setConfirmPassword(e.target.value)}
             required
           />
-          <Button type="submit" disabled={pending}>
+          <PasswordMatchStatus
+            password={newPassword}
+            confirmPassword={confirmPassword}
+          />
+          <Button type="submit" disabled={pending || !canSubmitReset}>
             {pending ? "Updating password..." : "Reset password"}
           </Button>
         </form>

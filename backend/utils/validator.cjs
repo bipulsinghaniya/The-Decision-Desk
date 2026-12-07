@@ -25,6 +25,17 @@ const otpField = body("otp")
   .matches(/^[0-9]{6}$/)
   .withMessage("Please enter a valid 6-digit code");
 
+const passwordComplexityRules = (fieldName, label) =>
+  body(fieldName)
+    .isLength({ min: 8 })
+    .withMessage(`${label} must be at least 8 characters`)
+    .matches(/[A-Z]/)
+    .withMessage(`${label} must include at least one uppercase letter`)
+    .matches(/[0-9]/)
+    .withMessage(`${label} must include at least one number`)
+    .matches(/[^A-Za-z0-9]/)
+    .withMessage(`${label} must include at least one special character`);
+
 exports.registerValidator = [
   body("name")
     .trim()
@@ -33,9 +44,7 @@ exports.registerValidator = [
     .isLength({ min: 2, max: 80 })
     .withMessage("Full name must be between 2 and 80 characters"),
   emailField,
-  body("password")
-    .isLength({ min: 6 })
-    .withMessage("Password must be at least 6 characters"),
+  passwordComplexityRules("password", "Password"),
   body("confirmPassword")
     .optional()
     .custom((value, { req }) => {
@@ -64,9 +73,7 @@ exports.verifyResetOtpValidator = [emailField, otpField, handleValidation];
 exports.resetPasswordValidator = [
   emailField,
   body("resetToken").trim().notEmpty().withMessage("Reset token is required"),
-  body("newPassword")
-    .isLength({ min: 6 })
-    .withMessage("New password must be at least 6 characters"),
+  passwordComplexityRules("newPassword", "New password"),
   body("confirmPassword")
     .notEmpty()
     .withMessage("Please confirm your new password")

@@ -2136,3 +2136,80 @@ summary {
     animation: none !important;
   }
 }
+
+
+/* Password Visibility Toggle & Validation Checklist */
+.password-field-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-field-wrap .password-input {
+  padding-right: 44px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #9db5a7;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.password-toggle-btn:hover,
+.password-toggle-btn:focus-visible {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.1);
+}
+
+.password-checklist {
+  list-style: none;
+  margin: -4px 0 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #20352b;
+  background: #080f0c;
+  display: grid;
+  gap: 6px;
+}
+
+.password-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #83998e;
+  transition: color 180ms ease;
+}
+
+.password-rule.is-valid {
+  color: #34d399;
+}
+
+.password-rule-icon {
+  flex-shrink: 0;
+}
+
+.password-match-status {
+  margin: -4px 0 2px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: color 180ms ease;
+}
+
+.password-match-status.is-match {
+  color: #34d399;
+}
+
+.password-match-status.is-mismatch {
+  color: #fca5a5;
+}

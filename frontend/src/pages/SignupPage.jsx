@@ -4,8 +4,13 @@ import AuthShell from "../components/AuthShell";
 import Button from "../components/Button";
 import Field from "../components/Field";
 import GoogleSignInButton from "../components/GoogleSignInButton";
+import {
+  PasswordMatchStatus,
+  PasswordRequirements,
+} from "../components/PasswordRequirements";
 import { getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { evaluatePassword } from "../utils/passwordValidation";
 
 export default function SignupPage() {
   const { register, googleLogin } = useAuth();
@@ -17,6 +22,9 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const passwordEval = evaluatePassword(password);
+  const passwordsMatch = Boolean(confirmPassword) && password === confirmPassword;
+  const canSubmit = passwordEval.allValid && passwordsMatch;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -25,12 +33,12 @@ export default function SignupPage() {
       console.log("[FRONTEND 01] Signup form submitted");
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+    if (!passwordEval.allValid) {
+      setError(passwordEval.firstError || "Password does not meet requirements");
       return;
     }
 
-    if (password !== confirmPassword) {
+    if (!passwordsMatch) {
       setError("Passwords do not match");
       return;
     }
@@ -129,6 +137,7 @@ export default function SignupPage() {
           onChange={(e) => setPassword(e.target.value)}
           required
         />
+        <PasswordRequirements password={password} />
         <Field
           label="Confirm password"
           type="password"
@@ -137,7 +146,8 @@ export default function SignupPage() {
           onChange={(e) => setConfirmPassword(e.target.value)}
           required
         />
-        <Button type="submit" disabled={pending}>
+        <PasswordMatchStatus password={password} confirmPassword={confirmPassword} />
+        <Button type="submit" disabled={pending || !canSubmit}>
           {pending ? "Sending verification code..." : "Create account ↗"}
         </Button>
       </form>
