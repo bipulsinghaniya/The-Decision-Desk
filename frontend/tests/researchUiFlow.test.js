@@ -1,0 +1,170 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {
+  LIVE_STAGES,
+  deriveLiveStages,
+} from "../src/utils/liveStageMapper.js";
+import {
+  createInitialProgress,
+  researchProgressReducer,
+} from "../src/utils/researchProgressReducer.js";
+
+const frontendRoot = path.resolve(import.meta.dirname, "..");
+
+function readSrc(rel) {
+  return fs.readFileSync(path.join(frontendRoot, rel), "utf8");
+}
+
+test("Step 21.6: DashboardPage has 4 company shortcuts, synchronous in-flight guard, and fromSearch navigation", () => {
+  const src = readSrc("src/pages/DashboardPage.jsx");
+  for (const company of ["Infosys", "TCS", "Microsoft", "NVIDIA"]) {
+    assert.ok(src.includes(company), `Expected shortcut ${company}`);
+  }
+  assert.match(src, /Try a company/);
+  assert.match(src, /submittingRef\.current/);
+  assert.match(src, /state:\s*\{\s*fromSearch:\s*true,\s*company:\s*cleanCompany\s*\}/);
+  assert.match(src, /check Research History/i);
+  assert.equal(src.includes("officialDomain"), false);
+});
+
+test("Step 21.6: deriveLiveStages maps real SSE events to 4 user-facing stages and handles retry & polling fallback", () => {
+  assert.deepEqual(
+    LIVE_STAGES.map((s) => s.label),
+    [
+      "Collecting sources",
+      "Analyzing the company",
+      "Checking evidence",
+      "Preparing your report",
+    ]
+  );
+
+  // Polling-only fallback (no SSE events yet, RUNNING in DB)
+  let state = createInitialProgress();
+  const pollingOnly = deriveLiveStages(state, { executionStatus: "RUNNING" });
+  assert.equal(pollingOnly.activeIndex, 0);
+  assert.equal(pollingOnly.stages[0].status, "active");
+  assert.equal(pollingOnly.stages[0].description, "Research is in progress.");
+  assert.equal(pollingOnly.stages[1].status, "upcoming");
+
+  // Collecting sources -> Analyzing the company
+  state = researchProgressReducer(state, {
+    id: 1,
+    type: "DOCUMENT_READY",
+    data: { sample: true },
+  });
+  const analyzing = deriveLiveStages(state, { executionStatus: "RUNNING" });
+  assert.equal(analyzing.activeIndex, 1);
+  assert.equal(analyzing.stages[0].status, "completed");
+  assert.equal(analyzing.stages[1].status, "active");
+
+  // Checking evidence + retry plain-language status
+  state = researchProgressReducer(state, {
+    id: 2,
+    type: "RETRY_STARTED",
+    data: { agent: "financial", attempt: 2 },
+  });
+  const retrying = deriveLiveStages(state, { executionStatus: "RUNNING" });
+  assert.equal(retrying.activeIndex, 2);
+  assert.equal(retrying.stages[0].status, "completed");
+  assert.equal(retrying.stages[1].status, "completed");
+  assert.equal(retrying.stages[2].status, "active");
+  assert.equal(retrying.stages[2].description, "Checking additional evidence.");
+
+  // Preparing your report
+  state = researchProgressReducer(state, {
+    id: 3,
+    type: "COMMITTEE_STARTED",
+    data: {},
+  });
+  const preparing = deriveLiveStages(state, { executionStatus: "RUNNING" });
+  assert.equal(preparing.activeIndex, 3);
+  assert.equal(preparing.stages[2].status, "completed");
+  assert.equal(preparing.stages[3].status, "active");
+});
+
+test("Step 21.6: LiveResearchProgress omits raw activity feed, agent names, timestamps, and timers", () => {
+  const src = readSrc("src/components/LiveResearchProgress.jsx");
+  assert.equal(src.includes("activity-timeline"), false);
+  assert.equal(src.includes("Financial Agent"), false);
+  assert.equal(src.includes("Attempt"), false);
+  assert.equal(src.includes("formatTime"), false);
+  assert.match(src, /deriveLiveStages/);
+});
+
+test("Step 21.6: ResearchStatusPage auto-scrolls once only when navigated fromSearch and preserves scroll otherwise", () => {
+  const src = readSrc("src/pages/ResearchStatusPage.jsx");
+  assert.match(src, /hasAutoScrolledRef/);
+  assert.match(src, /location\.state\?\.fromSearch === true/);
+  assert.match(src, /prefers-reduced-motion: reduce/);
+  assert.match(src, /Back to Search/);
+});
+
+test("Section details reflect real stream events and survive another agent's analysis update", () => {
+  const state = [
+    { type: "COMPANY_RESOLVED", data: { officialDomain: "example.com" } },
+    { type: "DOCUMENT_READY", data: { sample: true } },
+    { type: "AGENT_COMPLETED", data: { agent: "financial", attempt: 1 } },
+    { type: "VERIFICATION_PASSED", data: { agent: "financial", attempt: 1 } },
+    { type: "AGENT_STARTED", data: { agent: "risk", attempt: 1 } },
+  ].reduce(researchProgressReducer, createInitialProgress());
+
+  const { activeIndex, stages } = deriveLiveStages(state);
+  assert.equal(activeIndex, 2);
+  assert.deepEqual(stages[0].details, [
+    "Official website: example.com",
+    "Annual report sample loaded",
+  ]);
+  assert.deepEqual(stages[1].details, ["Analysis received for 1 of 4 research areas"]);
+  assert.deepEqual(stages[2].details, ["1 of 4 research areas verified"]);
+
+  const preparing = deriveLiveStages(
+    researchProgressReducer(state, { type: "COMMITTEE_SKIPPED" })
+  );
+  assert.equal(preparing.activeIndex, 3);
+  assert.match(preparing.stages[3].details[0], /limited report/);
+});
+
+test("Verification remains the current milestone after an analysis event for that agent", () => {
+  const state = [
+    { type: "VERIFICATION_STARTED", data: { agent: "news", attempt: 1 } },
+    { type: "AGENT_COMPLETED", data: { agent: "news", attempt: 1 } },
+  ].reduce(researchProgressReducer, createInitialProgress());
+
+  assert.equal(deriveLiveStages(state).activeIndex, 2);
+});
+
+test("V2 UI: FinancialSnapshot handles missing metrics as N/A and AgentVerification labels PARTIALLY USABLE", () => {
+  const snapshotSrc = readSrc("src/components/research/FinancialSnapshot.jsx");
+  assert.match(snapshotSrc, /return "N\/A"/);
+  assert.equal(snapshotSrc.includes("|| 0"), false);
+
+  const verificationSrc = readSrc("src/components/research/AgentVerification.jsx");
+  assert.match(verificationSrc, /PARTIALLY USABLE/);
+  assert.match(verificationSrc, /VERIFIED/);
+  assert.match(verificationSrc, /REJECTED/);
+
+  const headerSrc = readSrc("src/components/research/ReportHeader.jsx");
+  assert.match(headerSrc, /Business Assessment/);
+  assert.match(headerSrc, /Valuation Assessment/);
+  assert.match(headerSrc, /BusinessScoreHero/);
+  assert.match(headerSrc, /business outlook/);
+  assert.match(headerSrc, /Business research/);
+  assert.match(headerSrc, /Investment verdict withheld/);
+  assert.match(headerSrc, /Insufficient data for an investment verdict/);
+  assert.match(headerSrc, /report-opening-scored/);
+
+  const reportSrc = readSrc("src/components/research/ResearchReport.jsx");
+  assert.match(reportSrc, /BusinessScoreBreakdown/);
+  assert.match(reportSrc, /#score-breakdown/);
+
+  const scorecardSrc = readSrc("src/components/research/BusinessScorecard.jsx");
+  assert.match(scorecardSrc, /BusinessScoreHero/);
+  assert.match(scorecardSrc, /BusinessScoreBreakdown/);
+  assert.match(scorecardSrc, /Provisional/);
+  assert.match(scorecardSrc, /Score unavailable/);
+  assert.match(scorecardSrc, /Unavailable/);
+  assert.match(scorecardSrc, /evidence coverage/);
+  assert.match(scorecardSrc, /CitationText/);
+});
