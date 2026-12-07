@@ -407,10 +407,8 @@ button:disabled {
   width: 100%;
 }
 
-.google-wrap {
-  width: 100%;
-  display: flex;
-  justify-content: center;
+.form-panel .button.google {
+  border-radius: 9999px;
 }
 
 input {
@@ -442,8 +440,21 @@ input::placeholder {
 
 .google-wrap {
   margin-top: 20px;
+  margin-inline: auto;
   display: flex;
   justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  background: transparent;
+  border-radius: 9999px;
+  overflow: hidden;
+  color-scheme: light;
+}
+
+.google-wrap iframe {
+  color-scheme: light;
+  background: transparent !important;
+  border-radius: 9999px;
 }
 
 .google {
