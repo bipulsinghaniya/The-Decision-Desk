@@ -1837,3 +1837,241 @@ summary {
     transition: none !important;
   }
 }
+
+
+/* Research Loading Hero */
+.research-loading-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 440px;
+  padding: 24px clamp(18px, 4vw, 40px) 34px;
+  border-radius: 22px;
+  border: 1px solid #263e30;
+  background: linear-gradient(160deg, #07120d 0%, #060b09 100%);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+}
+
+.research-loading-glow {
+  position: absolute;
+  inset: -15% 15% auto;
+  height: 340px;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.14) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.research-loading-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.research-loading-center {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  gap: 10px;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.loading-seal-stage {
+  width: 176px;
+  height: 176px;
+  display: grid;
+  place-items: center;
+}
+
+.loading-orbital-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.orbital-ring {
+  transform-origin: 110px 110px;
+}
+
+.research-loading-hero.is-animating .orbital-ring-1 {
+  animation: orbitSpinClockwise 22s linear infinite;
+}
+
+.research-loading-hero.is-animating .orbital-ring-2 {
+  animation: orbitSpinClockwise 15s linear infinite;
+}
+
+.research-loading-hero.is-animating .orbital-ring-3 {
+  animation: orbitSpinCounter 18s linear infinite;
+}
+
+.research-loading-hero.is-animating .loading-seal-core {
+  animation: sealPulseGlow 3.2s ease-in-out infinite;
+}
+
+@keyframes orbitSpinClockwise {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitSpinCounter {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes sealPulseGlow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.25));
+  }
+  50% {
+    filter: drop-shadow(0 0 18px rgba(52, 211, 153, 0.55));
+  }
+}
+
+.research-loading-kicker {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #6ee7b7;
+}
+
+.research-loading-title {
+  margin: 0;
+  font-size: clamp(1.7rem, 3.6vw, 2.5rem);
+  line-height: 1.15;
+  color: #f4faf6;
+}
+
+.loading-company-name {
+  color: #34d399;
+}
+
+.research-loading-subtitle {
+  margin: 0;
+  font-size: 0.96rem;
+  color: #9db5a7;
+}
+
+.loading-shimmer-track {
+  width: min(320px, 100%);
+  height: 3px;
+  border-radius: 999px;
+  background: #10241b;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.loading-shimmer-bar {
+  width: 45%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #34d399, #6ee7b7, transparent);
+}
+
+.research-loading-hero.is-animating .loading-shimmer-bar {
+  animation: shimmerSweep 1.8s ease-in-out infinite;
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.loading-message-slot {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  margin-top: 4px;
+}
+
+.loading-message-text {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #d1fae5;
+  animation: messageFadeIn 450ms ease-out both;
+}
+
+.loading-message-icon {
+  color: #34d399;
+  flex-shrink: 0;
+}
+
+@keyframes messageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.loading-message-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.loading-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #263e30;
+  transition: background-color 220ms ease, transform 220ms ease;
+}
+
+.loading-dot.is-active {
+  background: #34d399;
+  transform: scale(1.25);
+}
+
+.research-loading-caption {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: #9db5a7;
+}
+
+@media (max-width: 640px) {
+  .research-loading-hero {
+    min-height: 390px;
+  }
+
+  .loading-seal-stage {
+    width: 148px;
+    height: 148px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .research-loading-hero.is-animating .orbital-ring,
+  .research-loading-hero.is-animating .loading-seal-core,
+  .research-loading-hero.is-animating .loading-shimmer-bar,
+  .loading-message-text {
+    animation: none !important;
+  }
+}

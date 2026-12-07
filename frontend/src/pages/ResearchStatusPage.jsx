@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useNavigationType, useParams } from "react-ro
 import Button from "../components/Button";
 import Card from "../components/Card";
 import LiveResearchProgress from "../components/LiveResearchProgress";
+import ResearchLoadingHero from "../components/research/ResearchLoadingHero";
 import ResearchReport from "../components/research/ResearchReport";
 import { useAuth } from "../context/AuthContext";
 import { useResearch } from "../hooks/useResearch";
@@ -92,19 +93,11 @@ function ResearchStatusSession({ id }) {
 
       return (
         <>
-          <header
+          <ResearchLoadingHero
             ref={progressHeadingRef}
-            className="research-session-hero live-progress-anchor"
-          >
-            <div>
-              <p className="research-session-label">Investment committee</p>
-              <h1>Analyzing {company}</h1>
-              <p>We’ll show each section as the research moves forward.</p>
-            </div>
-            <Button to="/dashboard" variant="secondary" size="small">
-              Back to Search
-            </Button>
-          </header>
+            company={company}
+            active={isStarting || isRunning}
+          />
 
           <LiveResearchProgress
             progress={progress}

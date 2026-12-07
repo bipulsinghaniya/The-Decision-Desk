@@ -67,6 +67,17 @@ test("Full-width dashboard redesign: removes sidebar from all authenticated page
   const dropdownSrc = readSrc("src/components/UserProfileDropdown.jsx");
   assert.match(dropdownSrc, /Escape/);
   assert.match(dropdownSrc, /Sign Out/);
+
+  const loadingHeroSrc = readSrc("src/components/research/ResearchLoadingHero.jsx");
+  assert.match(loadingHeroSrc, /AI RESEARCH IN PROGRESS/);
+  assert.match(loadingHeroSrc, /Our AI research committee is working on your report\./);
+  assert.match(loadingHeroSrc, /Evidence-driven research\. Thoughtful analysis\./);
+  assert.match(loadingHeroSrc, /Sparkles/);
+  assert.match(loadingHeroSrc, /clearInterval/);
+  assert.match(loadingHeroSrc, /5000/);
+
+  const statusPageSrc = readSrc("src/pages/ResearchStatusPage.jsx");
+  assert.match(statusPageSrc, /ResearchLoadingHero/);
 });
 
 test("Step 21.6: deriveLiveStages maps real SSE events to 4 user-facing stages and handles retry & polling fallback", () => {
