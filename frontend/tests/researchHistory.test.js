@@ -167,7 +167,8 @@ test("19-24: hook cancels stale requests, stops auto-refresh when no RUNNING job
   assert.match(sidebarSrc, /Research History/);
 
   const dashboardSrc = readSrc("src/pages/DashboardPage.jsx");
-  assert.match(dashboardSrc, /View Research History/);
+  const recentSrc = readSrc("src/components/dashboard/RecentResearch.jsx");
+  assert.match(recentSrc, /to="\/history"/);
   assert.equal(dashboardSrc.includes("officialDomain"), false);
 
   const pageSrc = readSrc("src/pages/ResearchHistoryPage.jsx");

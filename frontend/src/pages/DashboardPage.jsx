@@ -1,35 +1,66 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Button from "../components/Button";
-import Card from "../components/Card";
-import Field from "../components/Field";
 import WorkspaceSidebar from "../components/WorkspaceSidebar";
+import CompanyResearchCard from "../components/dashboard/CompanyResearchCard";
+import DashboardStats from "../components/dashboard/DashboardStats";
+import RecentResearch from "../components/dashboard/RecentResearch";
+import ResearchPipelineOverview from "../components/dashboard/ResearchPipelineOverview";
 import {
-  RESEARCH_AGENTS,
-  RESEARCH_METHODOLOGY,
-} from "../config/researchAgents";
-import { useAuth } from "../context/AuthContext";
-import { startResearch } from "../services/researchService";
+  getResearchHistory,
+  startResearch,
+} from "../services/researchService";
 
 const COMPANY_SHORTCUTS = ["Infosys", "TCS", "Microsoft", "NVIDIA"];
 
 export default function DashboardPage() {
-  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const [company, setCompany] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [signingOut, setSigningOut] = useState(false);
+  const [historyReports, setHistoryReports] = useState([]);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState("");
   const submittingRef = useRef(false);
 
-  const initial = user?.name?.trim()?.charAt(0)?.toUpperCase() || "U";
+  useEffect(() => {
+    const controller = new AbortController();
 
-  async function handleLogout() {
-    setSigningOut(true);
-    await logout();
-    navigate("/login", { replace: true });
-  }
+    async function loadHistory() {
+      try {
+        setHistoryLoading(true);
+        setHistoryError("");
+        const payload = await getResearchHistory({
+          page: 1,
+          limit: 20,
+          signal: controller.signal,
+        });
+        const items = Array.isArray(payload?.data) ? payload.data : [];
+        const total = Number.isSafeInteger(payload?.pagination?.total)
+          ? payload.pagination.total
+          : items.length;
+        setHistoryReports(items);
+        setHistoryTotal(total);
+      } catch (err) {
+        if (
+          err?.name === "CanceledError" ||
+          err?.name === "AbortError" ||
+          err?.code === "ERR_CANCELED"
+        ) {
+          return;
+        }
+        setHistoryError("Recent research is temporarily unavailable.");
+      } finally {
+        if (!controller.signal.aborted) {
+          setHistoryLoading(false);
+        }
+      }
+    }
+
+    loadHistory();
+    return () => controller.abort();
+  }, []);
 
   async function submitResearch(targetCompany) {
     if (submittingRef.current || loading) {
@@ -105,117 +136,43 @@ export default function DashboardPage() {
 
   return (
     <section className="workspace">
-      <WorkspaceSidebar onLogout={handleLogout} signingOut={signingOut} />
+      <WorkspaceSidebar />
 
-      <div>
-        <div className="section-head">
-          <div>
-            <p className="eyebrow">AI-POWERED INVESTMENT RESEARCH</p>
-            <h1>
-              Research Smarter. <em>Decide with Evidence.</em>
-            </h1>
-          </div>
-          <div className="actions">
-            <span className="pill">{user?.email}</span>
-            <span className="avatar" aria-label={user?.name || "Signed-in user"}>
-              {initial}
-            </span>
-          </div>
-        </div>
-
-        <Card className="research-panel">
-          <p style={{ marginTop: 0 }}>
-            Analyze companies using specialized AI agents and evidence-grounded
-            research workflows.
+      <div className="dashboard-main">
+        <header className="dashboard-hero">
+          <p className="eyebrow">AI-POWERED INVESTMENT RESEARCH</p>
+          <h1>
+            Research Smarter. <em>Decide with Evidence.</em>
+          </h1>
+          <p className="dashboard-hero-desc">
+            Analyze companies using specialized AI agents, verified financial
+            data, and evidence-grounded research workflows.
           </p>
+        </header>
 
-          <form className="research-form" onSubmit={handleSubmit}>
-            <Field
-              id="company"
-              label="Company Name"
-              value={company}
-              onChange={(event) => setCompany(event.target.value)}
-              placeholder="e.g. Infosys"
-              minLength={2}
-              maxLength={120}
-              disabled={loading}
-              required
-            />
+        <DashboardStats
+          reports={historyReports}
+          total={historyTotal}
+          loading={historyLoading}
+        />
 
-            <small className="muted">
-              Official website and research sources are discovered automatically.
-            </small>
+        <CompanyResearchCard
+          company={company}
+          onCompanyChange={setCompany}
+          onSubmit={handleSubmit}
+          onShortcutClick={handleShortcutClick}
+          shortcuts={COMPANY_SHORTCUTS}
+          loading={loading}
+          error={error}
+        />
 
-            <div className="company-shortcuts" aria-label="Try a company">
-              <span className="company-shortcuts-label">Try a company:</span>
-              <div className="company-shortcuts-list">
-                {COMPANY_SHORTCUTS.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    className="company-chip"
-                    disabled={loading}
-                    onClick={() => handleShortcutClick(name)}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-            </div>
+        <RecentResearch
+          reports={historyReports}
+          loading={historyLoading}
+          error={historyError}
+        />
 
-            {error && (
-              <p role="alert" className="feedback error">
-                {error}
-              </p>
-            )}
-
-            <div className="actions">
-              <Button type="submit" disabled={loading}>
-                {loading ? "Starting Research..." : "Start AI Research ↗"}
-              </Button>
-              <Button to="/history" variant="secondary">
-                View Research History
-              </Button>
-              <Button to="/sample-report" variant="secondary">
-                View sample report
-              </Button>
-            </div>
-          </form>
-
-          <p className="disclaimer muted">
-            Educational investment research only. Not personalized financial
-            advice.
-          </p>
-        </Card>
-
-        <div className="section-head">
-          <h2>Research agents</h2>
-        </div>
-
-        <div className="tiles four">
-          {RESEARCH_AGENTS.map((agent) => (
-            <Card key={agent.id}>
-              <span className="glyph" aria-hidden="true">
-                {agent.glyph}
-              </span>
-              <h3>{agent.name}</h3>
-              <p>{agent.description}</p>
-            </Card>
-          ))}
-        </div>
-
-        <div className="section-head">
-          <h2>How research works</h2>
-        </div>
-
-        <div className="tiles two">
-          {RESEARCH_METHODOLOGY.map((item) => (
-            <Card key={item.title}>
-              <h3>{item.title}</h3>
-              <p>{item.description}</p>
-            </Card>
-          ))}
-        </div>
+        <ResearchPipelineOverview />
       </div>
     </section>
   );

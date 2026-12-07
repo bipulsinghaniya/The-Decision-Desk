@@ -3,6 +3,7 @@ import { APP_CONFIG } from "../config/app";
 import { useAuth } from "../context/AuthContext";
 import BrandLogo from "./common/BrandLogo";
 import Button from "./Button";
+import UserProfileDropdown from "./UserProfileDropdown";
 
 export default function Layout({ children }) {
   const { isAuthenticated, user, logout } = useAuth();
@@ -19,7 +20,11 @@ export default function Layout({ children }) {
           <BrandLogo size="sm" />
         </Link>
 
-        {!isProtectedView && (
+        {isProtectedView ? (
+          isAuthenticated ? (
+            <UserProfileDropdown />
+          ) : null
+        ) : (
           <nav className="actions" aria-label="Primary navigation">
             {isAuthenticated ? (
               <>

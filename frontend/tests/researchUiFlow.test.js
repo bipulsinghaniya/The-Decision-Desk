@@ -10,6 +10,7 @@ import {
   createInitialProgress,
   researchProgressReducer,
 } from "../src/utils/researchProgressReducer.js";
+import { computeDashboardStats } from "../src/utils/dashboardStats.js";
 
 const frontendRoot = path.resolve(import.meta.dirname, "..");
 
@@ -19,14 +20,60 @@ function readSrc(rel) {
 
 test("Step 21.6: DashboardPage has 4 company shortcuts, synchronous in-flight guard, and fromSearch navigation", () => {
   const src = readSrc("src/pages/DashboardPage.jsx");
+  const cardSrc = readSrc("src/components/dashboard/CompanyResearchCard.jsx");
   for (const company of ["Infosys", "TCS", "Microsoft", "NVIDIA"]) {
     assert.ok(src.includes(company), `Expected shortcut ${company}`);
   }
-  assert.match(src, /Try a company/);
+  assert.match(cardSrc, /Try a company/);
+  assert.match(cardSrc, /Start New Research/);
+  assert.match(cardSrc, /Search a company, e\.g\. NVIDIA/);
   assert.match(src, /submittingRef\.current/);
   assert.match(src, /state:\s*\{\s*fromSearch:\s*true,\s*company:\s*cleanCompany\s*\}/);
   assert.match(src, /check Research History/i);
   assert.equal(src.includes("officialDomain"), false);
+});
+
+test("Dashboard redesign: computeDashboardStats calculates real metrics, excludes incomplete from completed, and handles empty state", () => {
+  const empty = computeDashboardStats([], 0);
+  assert.equal(empty.totalResearch, 0);
+  assert.equal(empty.completedReports, 0);
+  assert.equal(empty.companiesAnalyzed, 0);
+  assert.equal(empty.averageScore, null);
+
+  const sample = computeDashboardStats(
+    [
+      { company: "NVIDIA", executionStatus: "FINISHED", businessScorecard: { score: 80 } },
+      { company: "nvidia", executionStatus: "RUNNING" },
+      { company: "TCS", executionStatus: "FINISHED", businessScorecard: { score: 60 } },
+      { company: "Infosys", executionStatus: "FAILED" },
+    ],
+    4
+  );
+  assert.equal(sample.totalResearch, 4);
+  assert.equal(sample.completedReports, 2);
+  assert.equal(sample.companiesAnalyzed, 3);
+  assert.equal(sample.averageScore, 70);
+
+  const sidebarSrc = readSrc("src/components/WorkspaceSidebar.jsx");
+  assert.match(sidebarSrc, /WORKSPACE/);
+  assert.match(sidebarSrc, /Overview/);
+  assert.match(sidebarSrc, /Research History/);
+  assert.match(sidebarSrc, /Sample Report/);
+  assert.equal(sidebarSrc.includes("Sign Out"), false);
+
+  const dropdownSrc = readSrc("src/components/UserProfileDropdown.jsx");
+  assert.match(dropdownSrc, /Escape/);
+  assert.match(dropdownSrc, /Sign Out/);
+  assert.match(dropdownSrc, /Research History/);
+
+  const recentSrc = readSrc("src/components/dashboard/RecentResearch.jsx");
+  assert.match(recentSrc, /Start your first research/);
+  assert.match(recentSrc, /View All/);
+
+  const pipelineSrc = readSrc("src/components/dashboard/ResearchPipelineOverview.jsx");
+  assert.match(pipelineSrc, /Evidence Verification/);
+  assert.match(pipelineSrc, /Investment Committee/);
+  assert.match(pipelineSrc, /Research Report/);
 });
 
 test("Step 21.6: deriveLiveStages maps real SSE events to 4 user-facing stages and handles retry & polling fallback", () => {

@@ -57,8 +57,12 @@ test("DashboardPage and ResearchStatusPage handle required HTTP errors and do no
     );
   }
   assert.ok(dashboardSource.includes("Unable to connect to the research server."));
+  const researchCardSource = fs.readFileSync(
+    path.join(process.cwd(), "src", "components", "dashboard", "CompanyResearchCard.jsx"),
+    "utf8"
+  );
   assert.ok(!dashboardSource.includes("officialDomain"));
-  assert.ok(dashboardSource.includes("Official website and research sources are discovered automatically."));
+  assert.ok(researchCardSource.includes("Official website and research sources are discovered automatically."));
   assert.ok(dashboardSource.includes("submittingRef.current || loading"));
   assert.ok(!dashboardSource.includes("dangerouslySetInnerHTML"));
   assert.ok(!statusSource.includes("dangerouslySetInnerHTML"));
