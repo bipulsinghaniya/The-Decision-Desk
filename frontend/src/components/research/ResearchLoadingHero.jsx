@@ -106,17 +106,18 @@ const ResearchLoadingHero = forwardRef(function ResearchLoadingHero(
               cy="110"
               r="54"
               fill="#06130E"
-              stroke="#10B981"
-              strokeWidth="2.5"
+              stroke="#34D399"
+              strokeWidth="2.35"
               className="loading-seal-core"
             />
             <circle
               cx="110"
               cy="110"
-              r="47"
+              r="44.6"
               stroke="#34D399"
-              strokeOpacity="0.65"
-              strokeWidth="1.2"
+              strokeWidth="2"
+              strokeDasharray="2.8 0.9 1.6 0.7 3.5 1.3"
+              strokeOpacity="0.85"
             />
             <text
               x="110"

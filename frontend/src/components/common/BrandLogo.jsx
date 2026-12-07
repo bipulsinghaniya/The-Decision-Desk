@@ -12,7 +12,7 @@ export function DDSealSvg({ size = 36, className = "", decorative = false }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 120 120"
+      viewBox="0 0 100 100"
       width={px}
       height={px}
       fill="none"
@@ -22,30 +22,31 @@ export function DDSealSvg({ size = 36, className = "", decorative = false }) {
       aria-label={decorative ? undefined : `${APP_CONFIG.productName} DD seal`}
     >
       <circle
-        cx="60"
-        cy="60"
-        r="55"
+        cx="50"
+        cy="50"
+        r="46"
         fill="#06130E"
         stroke="currentColor"
-        strokeWidth="3.5"
+        strokeWidth="2"
       />
       <circle
-        cx="60"
-        cy="60"
-        r="48"
+        cx="50"
+        cy="50"
+        r="38"
         stroke="currentColor"
-        strokeWidth="1.35"
-        strokeOpacity="0.65"
+        strokeWidth="1.7"
+        strokeDasharray="2.4 0.8 1.4 0.6 3 1.1"
+        strokeOpacity="0.85"
       />
       <text
-        x="60"
-        y="74"
+        x="50"
+        y="61"
         textAnchor="middle"
         fill="currentColor"
         fontFamily="Georgia, 'Times New Roman', serif"
-        fontSize="44"
+        fontSize="36"
         fontWeight="700"
-        letterSpacing="-2"
+        letterSpacing="-1.5"
       >
         DD
       </text>
