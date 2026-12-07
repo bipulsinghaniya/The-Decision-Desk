@@ -1,5 +1,6 @@
 export const APP_CONFIG = {
-  productName: "AI Research",
+  productName: "The Decision Desk",
   brandMark: "↗",
-  footerNote: "Company research workspace",
+  tagline: "Research Smarter. Decide with Evidence.",
+  footerNote: "Research Smarter. Decide with Evidence.",
 };

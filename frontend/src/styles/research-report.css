@@ -5,12 +5,43 @@
 }
 
 .report-hero {
+  position: relative;
+  overflow: hidden;
   padding: 32px;
   border: 1px solid #284439;
   border-radius: 20px;
   background: linear-gradient(135deg, #0c1914, #103327);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
   display: grid;
   gap: 16px;
+}
+
+.report-hero > *:not(.report-watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+.report-watermark {
+  position: absolute;
+  right: 12px;
+  top: 16px;
+  opacity: 0.06;
+  transform: rotate(-12deg);
+  pointer-events: none;
+  z-index: 0;
+  color: var(--primary);
+}
+
+.report-watermark.watermark-invest {
+  color: #34d399;
+}
+
+.report-watermark.watermark-hold {
+  color: #fbbf24;
+}
+
+.report-watermark.watermark-avoid {
+  color: #f87171;
 }
 
 .report-hero-top {
@@ -602,10 +633,108 @@
   grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.85fr);
 }
 
-.report-opening-summary {
+.report-opening-decision,
+.report-opening-thesis {
   display: grid;
   min-width: 0;
   gap: 14px;
+}
+
+@media (min-width: 901px) {
+  .report-opening-scored .report-opening-decision {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .report-opening-scored .report-opening-thesis {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .report-opening-scored .report-score-hero {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+.report-verdict-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.verdict-stamp {
+  display: inline-grid;
+  gap: 2px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 2px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+  transform: rotate(-3deg);
+  font-family: var(--heading);
+  text-align: center;
+  flex-shrink: 0;
+  background: rgba(5, 9, 8, 0.55);
+}
+
+.verdict-stamp-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+}
+
+.verdict-stamp-sub {
+  font-size: 0.65rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.verdict-stamp-invest {
+  color: #34d399;
+}
+
+.verdict-stamp-hold {
+  color: #fbbf24;
+}
+
+.verdict-stamp-avoid {
+  color: #f87171;
+}
+
+.verdict-stamp-withheld {
+  color: #9ca3af;
+}
+
+.report-score-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .report-watermark {
+    right: -32px;
+    top: 8px;
+    transform: rotate(-12deg) scale(0.68);
+  }
+}
+
+@media print {
+  .report-watermark {
+    opacity: 0.04;
+    color: #047857 !important;
+  }
+
+  .verdict-stamp {
+    background: #fff !important;
+  }
 }
 
 .report-decision {

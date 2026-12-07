@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { APP_CONFIG } from "../config/app";
 import { useAuth } from "../context/AuthContext";
+import BrandLogo from "./common/BrandLogo";
 import Button from "./Button";
 
 export default function Layout({ children }) {
@@ -15,10 +16,7 @@ export default function Layout({ children }) {
     <div className="app-shell">
       <header className="bar wrap">
         <Link className="brand" to="/">
-          <span className="mark" aria-hidden="true">
-            {APP_CONFIG.brandMark}
-          </span>
-          <span>{APP_CONFIG.productName}</span>
+          <BrandLogo size="sm" />
         </Link>
 
         {!isProtectedView && (
@@ -48,10 +46,7 @@ export default function Layout({ children }) {
 
       <footer className="wrap footer">
         <Link className="brand" to="/">
-          <span className="mark" aria-hidden="true">
-            {APP_CONFIG.brandMark}
-          </span>
-          <span>{APP_CONFIG.productName}</span>
+          <BrandLogo size="sm" />
         </Link>
         <span>{APP_CONFIG.footerNote}</span>
       </footer>

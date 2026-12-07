@@ -166,5 +166,31 @@ test("V2 UI: FinancialSnapshot handles missing metrics as N/A and AgentVerificat
   assert.match(scorecardSrc, /Score unavailable/);
   assert.match(scorecardSrc, /Unavailable/);
   assert.match(scorecardSrc, /evidence coverage/);
+  assert.match(scorecardSrc, /New Research/);
   assert.match(scorecardSrc, /CitationText/);
+
+  const brandLogoSrc = readSrc("src/components/common/BrandLogo.jsx");
+  assert.match(brandLogoSrc, /DDSealSvg/);
+  assert.match(brandLogoSrc, /iconOnly/);
+  assert.match(brandLogoSrc, /showTagline/);
+
+  const layoutSrc = readSrc("src/components/Layout.jsx");
+  assert.match(layoutSrc, /BrandLogo/);
+
+  const stampSrc = readSrc("src/components/research/VerdictStamp.jsx");
+  assert.match(stampSrc, /INVEST/);
+  assert.match(stampSrc, /HOLD/);
+  assert.match(stampSrc, /AVOID/);
+  assert.match(stampSrc, /INSUFFICIENT DATA/);
+  assert.match(stampSrc, /WITHHELD/);
+
+  assert.match(headerSrc, /THE DECISION DESK/);
+  assert.match(headerSrc, /report-watermark/);
+  assert.match(headerSrc, /aria-hidden="true"/);
+  assert.match(headerSrc, /VerdictStamp/);
+
+  const logoSvg = readSrc("src/assets/decision-desk-logo.svg");
+  assert.match(logoSvg, />DD<\/text>/);
+  const faviconSvg = readSrc("public/favicon.svg");
+  assert.match(faviconSvg, />DD<\/text>/);
 });

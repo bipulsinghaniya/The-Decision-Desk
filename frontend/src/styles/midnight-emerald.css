@@ -117,11 +117,46 @@ button:disabled {
 
 .brand {
   font-weight: 750;
+  min-width: 0;
+  font-size: clamp(0.95rem, 2.5vw, 1.05rem);
+  white-space: nowrap;
+}
+
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-seal {
+  flex-shrink: 0;
+  color: var(--primary);
+  display: block;
+}
+
+.brand-wordmark {
+  display: grid;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.brand-name {
+  color: var(--ink);
+  font-family: var(--heading);
+  letter-spacing: -0.01em;
+}
+
+.brand-tagline {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .mark {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: 34px;
   height: 34px;
   border-radius: 9px;

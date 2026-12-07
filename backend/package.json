@@ -2,7 +2,7 @@
   "name": "capitalgraph-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Authentication and API backend for AI Research (CapitalGraph 2.0)",
+  "description": "Authentication and API backend for The Decision Desk",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

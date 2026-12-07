@@ -1,6 +1,12 @@
-# AI Research (CapitalGraph 2.0) — Phase 1
+# The Decision Desk
 
-React + Express/MongoDB authentication foundation using the **Midnight Emerald** design system.
+**Research Smarter. Decide with Evidence.**
+
+An agentic AI-powered investment research platform that combines multi-agent orchestration, financial data, RAG, evidence verification, and intelligent research scoring — built with the **Midnight Emerald** design system.
+
+- **Frontend:** https://the-decision-desk.vercel.app
+- **Backend:** https://the-decision-desk-backend.onrender.com
+- **Repository:** https://github.com/bipulsinghaniya/The-Decision-Desk
 
 ## Project structure
 
@@ -21,7 +27,7 @@ Copy the placeholder templates to local `.env` files (never commit `.env`):
   - `GOOGLE_CLIENT_ID`
   - `BREVO_API_KEY`
   - `SENDER_EMAIL`
-  - `SENDER_NAME` (default `AI Research`)
+  - `SENDER_NAME` (default `The Decision Desk`)
 - `frontend/.env.example` → `frontend/.env`
   - `VITE_API_BASE_URL` (`http://localhost:5000/api`)
   - `VITE_GOOGLE_CLIENT_ID` (must match `GOOGLE_CLIENT_ID`)

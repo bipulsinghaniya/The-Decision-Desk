@@ -89,7 +89,7 @@ async function sendEmail({ email, subject, html }) {
   }
 
   const senderEmail = process.env.SENDER_EMAIL;
-  const senderName = process.env.SENDER_NAME || "AI Research";
+  const senderName = process.env.SENDER_NAME || "The Decision Desk";
 
   if (!senderEmail) {
     throw new Error("SENDER_EMAIL must be configured.");

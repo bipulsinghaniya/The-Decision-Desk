@@ -73,11 +73,11 @@ async function verifyGoogleIdToken(idToken) {
 async function sendVerificationOtpEmail(email, otp) {
   await sendEmail({
     email,
-    subject: "Verify your email address",
+    subject: "The Decision Desk — Verify your email address",
     html: `
       <div style="font-family:sans-serif; max-width:420px; margin:auto; padding:24px;">
-        <h2>Verify your email</h2>
-        <p>Enter this six-digit code to complete your account setup:</p>
+        <h2>Verify your email for The Decision Desk</h2>
+        <p>Welcome to The Decision Desk. Enter this six-digit code to complete your account setup:</p>
         <p style="font-size:28px; font-weight:700; letter-spacing:6px; text-align:center;">${otp}</p>
         <p>This code expires in 10 minutes.</p>
       </div>
@@ -88,11 +88,11 @@ async function sendVerificationOtpEmail(email, otp) {
 async function sendPasswordResetOtpEmail(email, otp) {
   await sendEmail({
     email,
-    subject: "Password reset code",
+    subject: "The Decision Desk — Password reset code",
     html: `
       <div style="font-family:sans-serif; max-width:420px; margin:auto; padding:24px;">
-        <h2>Password reset</h2>
-        <p>Use this six-digit code to reset your password:</p>
+        <h2>The Decision Desk — Password reset</h2>
+        <p>Use this six-digit code to reset your The Decision Desk password:</p>
         <p style="font-size:28px; font-weight:700; letter-spacing:6px; text-align:center;">${otp}</p>
         <p>This code expires in 10 minutes. If you did not request a reset, you can ignore this email.</p>
       </div>

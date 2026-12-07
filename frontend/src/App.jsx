@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import DashboardPage from "./pages/DashboardPage";
@@ -12,7 +13,29 @@ import SampleReportPage from "./pages/SampleReportPage";
 import SignupPage from "./pages/SignupPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";
 
+function getPageTitle(pathname) {
+  if (pathname === "/") {
+    return "The Decision Desk | AI-Powered Investment Research";
+  }
+  if (pathname === "/login") return "Log In | The Decision Desk";
+  if (pathname === "/signup") return "Sign Up | The Decision Desk";
+  if (pathname === "/verify-email") return "Verify Email | The Decision Desk";
+  if (pathname === "/forgot-password") return "Forgot Password | The Decision Desk";
+  if (pathname === "/reset-password") return "Reset Password | The Decision Desk";
+  if (pathname === "/dashboard") return "Dashboard | The Decision Desk";
+  if (pathname === "/history") return "Research History | The Decision Desk";
+  if (pathname === "/sample-report") return "Sample Report | The Decision Desk";
+  if (pathname.startsWith("/research/")) return "Research Report | The Decision Desk";
+  return "The Decision Desk | AI-Powered Investment Research";
+}
+
 export default function App() {
+  const location = useLocation();
+
+  useEffect(() => {
+    document.title = getPageTitle(location.pathname);
+  }, [location.pathname]);
+
   return (
     <Layout>
       <Routes>
