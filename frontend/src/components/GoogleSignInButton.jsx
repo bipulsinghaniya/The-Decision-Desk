@@ -36,7 +36,7 @@ export default function GoogleSignInButton({ onCredential, onError, disabled = f
         onError={() => onError?.("Google sign-in failed. Please try again.")}
         theme="filled_black"
         size="large"
-        shape="rectangular"
+        shape="pill"
         text="continue_with"
         width="380"
       />

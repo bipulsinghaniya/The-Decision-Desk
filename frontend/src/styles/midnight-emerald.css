@@ -396,6 +396,23 @@ button:disabled {
   margin-top: 18px;
 }
 
+.form-panel input {
+  border-radius: 14px;
+  min-height: 46px;
+}
+
+.form-panel .button {
+  border-radius: 14px;
+  min-height: 46px;
+  width: 100%;
+}
+
+.google-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
 input {
   background: #080f0c;
   border: 1px solid #365044;
