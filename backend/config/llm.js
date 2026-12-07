@@ -1,7 +1,5 @@
+import "./env.js";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
-import dotenv from "dotenv";
-
-dotenv.config();
 
 export function createLLM(options = {}) {
 

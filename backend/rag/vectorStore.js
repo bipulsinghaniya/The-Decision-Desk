@@ -1,8 +1,6 @@
+import "../config/env.js";
 import { Pinecone } from "@pinecone-database/pinecone";
 import { createHash } from "node:crypto";
-import dotenv from "dotenv";
-
-dotenv.config();
 
 const DEFAULT_INDEX_NAME = "bipul";
 const DEFAULT_NAMESPACE = "capitalgraph-v2";

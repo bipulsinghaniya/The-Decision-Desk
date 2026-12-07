@@ -3,7 +3,6 @@ import { useLocation, useNavigate, useNavigationType, useParams } from "react-ro
 import Button from "../components/Button";
 import Card from "../components/Card";
 import LiveResearchProgress from "../components/LiveResearchProgress";
-import WorkspaceSidebar from "../components/WorkspaceSidebar";
 import ResearchReport from "../components/research/ResearchReport";
 import { useAuth } from "../context/AuthContext";
 import { useResearch } from "../hooks/useResearch";
@@ -197,19 +196,11 @@ function ResearchStatusSession({ id }) {
   }
 
   return (
-    <section className="workspace">
-      <WorkspaceSidebar onLogout={handleLogout} signingOut={signingOut} />
-
+    <section className="research-status-shell">
       <div>
         <div className="section-head no-print">
           <div>
             <p className="eyebrow">WORKSPACE / RESEARCH</p>
-          </div>
-          <div className="actions">
-            <span className="pill">{user?.email}</span>
-            <span className="avatar" aria-label={user?.name || "Signed-in user"}>
-              {initial}
-            </span>
           </div>
         </div>
 

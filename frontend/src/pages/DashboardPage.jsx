@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import WorkspaceSidebar from "../components/WorkspaceSidebar";
-import CompanyResearchCard from "../components/dashboard/CompanyResearchCard";
-import DashboardStats from "../components/dashboard/DashboardStats";
-import RecentResearch from "../components/dashboard/RecentResearch";
-import ResearchPipelineOverview from "../components/dashboard/ResearchPipelineOverview";
-import {
-  getResearchHistory,
-  startResearch,
-} from "../services/researchService";
+import { useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowUpRight } from "lucide-react";
+import AgentArchitecture from "../components/dashboard/AgentArchitecture";
+import CompanyCard from "../components/dashboard/CompanyCard";
+import CompanySearchBar from "../components/dashboard/CompanySearchBar";
+import ResearchHero from "../components/dashboard/ResearchHero";
+import { startResearch } from "../services/researchService";
 
-const COMPANY_SHORTCUTS = ["Infosys", "TCS", "Microsoft", "NVIDIA"];
+const EXPLORE_COMPANIES = [
+  { name: "Infosys", ticker: "INFY" },
+  { name: "TCS", ticker: "TCS" },
+  { name: "Microsoft", ticker: "MSFT" },
+  { name: "NVIDIA", ticker: "NVDA" },
+];
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -18,49 +20,7 @@ export default function DashboardPage() {
   const [company, setCompany] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [historyReports, setHistoryReports] = useState([]);
-  const [historyTotal, setHistoryTotal] = useState(0);
-  const [historyLoading, setHistoryLoading] = useState(true);
-  const [historyError, setHistoryError] = useState("");
   const submittingRef = useRef(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadHistory() {
-      try {
-        setHistoryLoading(true);
-        setHistoryError("");
-        const payload = await getResearchHistory({
-          page: 1,
-          limit: 20,
-          signal: controller.signal,
-        });
-        const items = Array.isArray(payload?.data) ? payload.data : [];
-        const total = Number.isSafeInteger(payload?.pagination?.total)
-          ? payload.pagination.total
-          : items.length;
-        setHistoryReports(items);
-        setHistoryTotal(total);
-      } catch (err) {
-        if (
-          err?.name === "CanceledError" ||
-          err?.name === "AbortError" ||
-          err?.code === "ERR_CANCELED"
-        ) {
-          return;
-        }
-        setHistoryError("Recent research is temporarily unavailable.");
-      } finally {
-        if (!controller.signal.aborted) {
-          setHistoryLoading(false);
-        }
-      }
-    }
-
-    loadHistory();
-    return () => controller.abort();
-  }, []);
 
   async function submitResearch(targetCompany) {
     if (submittingRef.current || loading) {
@@ -126,7 +86,7 @@ export default function DashboardPage() {
     submitResearch(company);
   }
 
-  function handleShortcutClick(name) {
+  function handleCompanySelect(name) {
     if (submittingRef.current || loading) {
       return;
     }
@@ -135,45 +95,46 @@ export default function DashboardPage() {
   }
 
   return (
-    <section className="workspace">
-      <WorkspaceSidebar />
-
-      <div className="dashboard-main">
-        <header className="dashboard-hero">
-          <p className="eyebrow">AI-POWERED INVESTMENT RESEARCH</p>
-          <h1>
-            Research Smarter. <em>Decide with Evidence.</em>
-          </h1>
-          <p className="dashboard-hero-desc">
-            Analyze companies using specialized AI agents, verified financial
-            data, and evidence-grounded research workflows.
-          </p>
-        </header>
-
-        <DashboardStats
-          reports={historyReports}
-          total={historyTotal}
-          loading={historyLoading}
-        />
-
-        <CompanyResearchCard
-          company={company}
-          onCompanyChange={setCompany}
+    <div className="dashboard-canvas">
+      <ResearchHero>
+        <CompanySearchBar
+          value={company}
+          onChange={setCompany}
           onSubmit={handleSubmit}
-          onShortcutClick={handleShortcutClick}
-          shortcuts={COMPANY_SHORTCUTS}
           loading={loading}
           error={error}
         />
+      </ResearchHero>
 
-        <RecentResearch
-          reports={historyReports}
-          loading={historyLoading}
-          error={historyError}
-        />
+      <section
+        className="explore-companies-section"
+        aria-labelledby="explore-companies-title"
+      >
+        <div className="explore-companies-head">
+          <h2 id="explore-companies-title">Explore Companies</h2>
+        </div>
 
-        <ResearchPipelineOverview />
+        <div className="explore-companies-grid">
+          {EXPLORE_COMPANIES.map((item) => (
+            <CompanyCard
+              key={item.name}
+              name={item.name}
+              ticker={item.ticker}
+              disabled={loading}
+              onSelect={handleCompanySelect}
+            />
+          ))}
+        </div>
+      </section>
+
+      <AgentArchitecture />
+
+      <div className="sample-report-cta-wrap">
+        <Link to="/sample-report" className="sample-report-cta">
+          <span>Explore a sample research report</span>
+          <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
       </div>
-    </section>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const authMiddleware = require("../middleware/authMiddleware");
+const authMiddleware = require("../middleware/authMiddleware.cjs");
 const {
   register,
   resendOtp,
@@ -11,7 +11,7 @@ const {
   resetPassword,
   me,
   logout,
-} = require("../controllers/authController");
+} = require("../controllers/authController.cjs");
 const {
   registerValidator,
   resendOtpValidator,
@@ -20,7 +20,7 @@ const {
   forgotPasswordValidator,
   verifyResetOtpValidator,
   resetPasswordValidator,
-} = require("../utils/validator");
+} = require("../utils/validator.cjs");
 
 router.post("/register", registerValidator, register);
 router.post("/resend-otp", resendOtpValidator, resendOtp);

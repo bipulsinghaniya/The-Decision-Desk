@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
-import WorkspaceSidebar from "../components/WorkspaceSidebar.jsx";
 import DeleteResearchModal from "../components/history/DeleteResearchModal.jsx";
 import HistoryEmptyState from "../components/history/HistoryEmptyState.jsx";
 import HistoryFilters from "../components/history/HistoryFilters.jsx";
@@ -140,9 +139,7 @@ export default function ResearchHistoryPage() {
   });
 
   return (
-    <section className="workspace">
-      <WorkspaceSidebar onLogout={handleLogout} signingOut={signingOut} />
-
+    <section className="history-page-shell">
       <div className="history-page">
         <div className="section-head" style={{ marginTop: 0 }}>
           <div>
@@ -152,13 +149,6 @@ export default function ResearchHistoryPage() {
               Access, track, and manage your previous AI-powered company
               research.
             </p>
-          </div>
-
-          <div className="actions">
-            <span className="pill">{user?.email}</span>
-            <span className="avatar" aria-label={user?.name || "Signed-in user"}>
-              {initial}
-            </span>
           </div>
         </div>
 

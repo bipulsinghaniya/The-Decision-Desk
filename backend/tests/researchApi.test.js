@@ -17,9 +17,9 @@ const require = createRequire(import.meta.url);
 process.env.JWT_SECRET = "test-jwt-secret-for-research-api";
 process.env.CLIENT_URL = "http://localhost:5173";
 
-const app = require("../app");
-const User = require("../models/User");
-const redisClient = require("../config/redis");
+const app = require("../app.cjs");
+const User = require("../models/User.cjs");
+const redisClient = require("../config/redis.cjs");
 
 let mongoServer;
 const memoryRedisStore = new Map();

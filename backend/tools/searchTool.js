@@ -1,7 +1,5 @@
+import "../config/env.js";
 import { TavilySearch } from "@langchain/tavily";
-import dotenv from "dotenv";
-
-dotenv.config();
 
 export async function searchTavily(query, options = {}) {
 

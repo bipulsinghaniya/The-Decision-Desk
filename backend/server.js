@@ -1,11 +1,11 @@
-require("dotenv").config();
-const connectDB = require("./config/db");
-const { connectRedis } = require("./config/redis");
-const {
+import "./config/env.js";
+import connectDB from "./config/db.cjs";
+import { connectRedis } from "./config/redis.cjs";
+import {
   ensureResearchIndexes,
   recoverInterruptedResearch,
-} = require("./services/researchRecoveryService");
-const app = require("./app");
+} from "./services/researchRecoveryService.js";
+import app from "./app.cjs";
 
 const PORT = process.env.PORT || 5000;
 
@@ -15,7 +15,7 @@ async function start() {
   await ensureResearchIndexes();
   await recoverInterruptedResearch();
   app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+    console.log(`[Server] Running on port ${PORT}`);
   });
 }
 

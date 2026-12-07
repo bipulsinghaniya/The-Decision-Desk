@@ -1,7 +1,7 @@
 const express = require("express");
 const cors = require("cors");
-const authRoutes = require("./routes/authRoutes");
-const researchRoutesModule = require("./routes/research.routes");
+const authRoutes = require("./routes/authRoutes.cjs");
+const researchRoutesModule = require("./routes/research.routes.js");
 
 const researchRoutes = researchRoutesModule.default || researchRoutesModule;
 

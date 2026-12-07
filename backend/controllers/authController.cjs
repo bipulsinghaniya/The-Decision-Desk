@@ -3,10 +3,10 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { OAuth2Client } = require("google-auth-library");
 
-const User = require("../models/User");
-const redisClient = require("../config/redis");
-const sendEmail = require("../utils/sendEmail");
-const { hashToken, extractBearerToken } = require("../middleware/authMiddleware");
+const User = require("../models/User.cjs");
+const redisClient = require("../config/redis.cjs");
+const sendEmail = require("../utils/sendEmail.cjs");
+const { hashToken, extractBearerToken } = require("../middleware/authMiddleware.cjs");
 
 const OTP_TTL_SEC = 10 * 60;
 const RESET_TOKEN_TTL_SEC = 15 * 60;

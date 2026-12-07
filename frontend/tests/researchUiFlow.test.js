@@ -10,7 +10,6 @@ import {
   createInitialProgress,
   researchProgressReducer,
 } from "../src/utils/researchProgressReducer.js";
-import { computeDashboardStats } from "../src/utils/dashboardStats.js";
 
 const frontendRoot = path.resolve(import.meta.dirname, "..");
 
@@ -20,60 +19,54 @@ function readSrc(rel) {
 
 test("Step 21.6: DashboardPage has 4 company shortcuts, synchronous in-flight guard, and fromSearch navigation", () => {
   const src = readSrc("src/pages/DashboardPage.jsx");
-  const cardSrc = readSrc("src/components/dashboard/CompanyResearchCard.jsx");
   for (const company of ["Infosys", "TCS", "Microsoft", "NVIDIA"]) {
     assert.ok(src.includes(company), `Expected shortcut ${company}`);
   }
-  assert.match(cardSrc, /Try a company/);
-  assert.match(cardSrc, /Start New Research/);
-  assert.match(cardSrc, /Search a company, e\.g\. NVIDIA/);
+  assert.match(src, /Explore Companies/);
+  assert.match(src, /Explore a sample research report/);
   assert.match(src, /submittingRef\.current/);
   assert.match(src, /state:\s*\{\s*fromSearch:\s*true,\s*company:\s*cleanCompany\s*\}/);
   assert.match(src, /check Research History/i);
   assert.equal(src.includes("officialDomain"), false);
 });
 
-test("Dashboard redesign: computeDashboardStats calculates real metrics, excludes incomplete from completed, and handles empty state", () => {
-  const empty = computeDashboardStats([], 0);
-  assert.equal(empty.totalResearch, 0);
-  assert.equal(empty.completedReports, 0);
-  assert.equal(empty.companiesAnalyzed, 0);
-  assert.equal(empty.averageScore, null);
+test("Full-width dashboard redesign: removes sidebar from all authenticated pages and uses TopNavbar, ResearchHero, CompanySearchBar, AgentArchitecture, Footer", () => {
+  for (const page of [
+    "src/pages/DashboardPage.jsx",
+    "src/pages/ResearchHistoryPage.jsx",
+    "src/pages/ResearchStatusPage.jsx",
+  ]) {
+    const pageSrc = readSrc(page);
+    assert.equal(pageSrc.includes("WorkspaceSidebar"), false, `${page} must not render WorkspaceSidebar`);
+  }
 
-  const sample = computeDashboardStats(
-    [
-      { company: "NVIDIA", executionStatus: "FINISHED", businessScorecard: { score: 80 } },
-      { company: "nvidia", executionStatus: "RUNNING" },
-      { company: "TCS", executionStatus: "FINISHED", businessScorecard: { score: 60 } },
-      { company: "Infosys", executionStatus: "FAILED" },
-    ],
-    4
-  );
-  assert.equal(sample.totalResearch, 4);
-  assert.equal(sample.completedReports, 2);
-  assert.equal(sample.companiesAnalyzed, 3);
-  assert.equal(sample.averageScore, 70);
+  const navbarSrc = readSrc("src/components/TopNavbar.jsx");
+  assert.match(navbarSrc, /INTELLIGENCE PLATFORM/);
+  assert.match(navbarSrc, /Research/);
+  assert.match(navbarSrc, /History/);
+  assert.match(navbarSrc, /Sample Report/);
 
-  const sidebarSrc = readSrc("src/components/WorkspaceSidebar.jsx");
-  assert.match(sidebarSrc, /WORKSPACE/);
-  assert.match(sidebarSrc, /Overview/);
-  assert.match(sidebarSrc, /Research History/);
-  assert.match(sidebarSrc, /Sample Report/);
-  assert.equal(sidebarSrc.includes("Sign Out"), false);
+  const heroSrc = readSrc("src/components/dashboard/ResearchHero.jsx");
+  assert.match(heroSrc, /AI RESEARCH INTELLIGENCE/);
+  assert.match(heroSrc, /Beyond the Numbers\./);
+  assert.match(heroSrc, /Closer to the Truth\./);
+
+  const searchSrc = readSrc("src/components/dashboard/CompanySearchBar.jsx");
+  assert.match(searchSrc, /Enter any company name\.\.\./);
+  assert.match(searchSrc, /Analyze Company/);
+
+  const archSrc = readSrc("src/components/dashboard/AgentArchitecture.jsx");
+  assert.match(archSrc, /POWERED BY FOUR SPECIALIZED AI AGENTS/);
+  assert.match(archSrc, /Investment Research Committee/);
+  assert.match(archSrc, /lucide-react/);
+
+  const footerSrc = readSrc("src/components/Footer.jsx");
+  assert.match(footerSrc, /© 2026 The Decision Desk/);
+  assert.match(footerSrc, /Educational research only\./);
 
   const dropdownSrc = readSrc("src/components/UserProfileDropdown.jsx");
   assert.match(dropdownSrc, /Escape/);
   assert.match(dropdownSrc, /Sign Out/);
-  assert.match(dropdownSrc, /Research History/);
-
-  const recentSrc = readSrc("src/components/dashboard/RecentResearch.jsx");
-  assert.match(recentSrc, /Start your first research/);
-  assert.match(recentSrc, /View All/);
-
-  const pipelineSrc = readSrc("src/components/dashboard/ResearchPipelineOverview.jsx");
-  assert.match(pipelineSrc, /Evidence Verification/);
-  assert.match(pipelineSrc, /Investment Committee/);
-  assert.match(pipelineSrc, /Research Report/);
 });
 
 test("Step 21.6: deriveLiveStages maps real SSE events to 4 user-facing stages and handles retry & polling fallback", () => {
@@ -221,8 +214,8 @@ test("V2 UI: FinancialSnapshot handles missing metrics as N/A and AgentVerificat
   assert.match(brandLogoSrc, /iconOnly/);
   assert.match(brandLogoSrc, /showTagline/);
 
-  const layoutSrc = readSrc("src/components/Layout.jsx");
-  assert.match(layoutSrc, /BrandLogo/);
+  const topNavSrc = readSrc("src/components/TopNavbar.jsx");
+  assert.match(topNavSrc, /DDSealSvg/);
 
   const stampSrc = readSrc("src/components/research/VerdictStamp.jsx");
   assert.match(stampSrc, /INVEST/);

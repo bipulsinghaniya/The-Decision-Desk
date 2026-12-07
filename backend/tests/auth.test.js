@@ -1,3 +1,6 @@
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+
 const { describe, it, before, after, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const request = require("supertest");
@@ -8,15 +11,15 @@ process.env.JWT_SECRET = "test-jwt-secret-for-unit-tests";
 process.env.CLIENT_URL = "http://localhost:5173";
 process.env.NODE_ENV = "development";
 
-const app = require("../app");
-const User = require("../models/User");
-const redisClient = require("../config/redis");
+const app = require("../app.cjs");
+const User = require("../models/User.cjs");
+const redisClient = require("../config/redis.cjs");
 const {
   setEmailSender,
   resolveTransportMode,
   getEmailTransportConfig,
-} = require("../utils/sendEmail");
-const { setGoogleVerifier } = require("../controllers/authController");
+} = require("../utils/sendEmail.cjs");
+const { setGoogleVerifier } = require("../controllers/authController.cjs");
 
 let mongoServer;
 let sentEmails = [];

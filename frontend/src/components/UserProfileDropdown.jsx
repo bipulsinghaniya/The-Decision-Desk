@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { ChevronDown, LogOut } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function UserProfileDropdown() {
@@ -60,20 +61,11 @@ export default function UserProfileDropdown() {
         <span className="avatar" aria-hidden="true">
           {initial}
         </span>
-        <svg
+        <ChevronDown
+          size={15}
           className={`profile-chevron ${open ? "is-open" : ""}`}
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
           aria-hidden="true"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        />
       </button>
 
       {open && (
@@ -87,57 +79,6 @@ export default function UserProfileDropdown() {
 
           <hr className="profile-dropdown-divider" />
 
-          <Link
-            to="/dashboard"
-            className="profile-dropdown-item"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect width="7" height="9" x="3" y="3" rx="1" />
-              <rect width="7" height="5" x="14" y="3" rx="1" />
-              <rect width="7" height="9" x="14" y="12" rx="1" />
-              <rect width="7" height="5" x="3" y="16" rx="1" />
-            </svg>
-            <span>Dashboard</span>
-          </Link>
-
-          <Link
-            to="/history"
-            className="profile-dropdown-item"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-              <path d="M3 3v5h5" />
-              <path d="M12 7v5l4 2" />
-            </svg>
-            <span>Research History</span>
-          </Link>
-
-          <hr className="profile-dropdown-divider" />
-
           <button
             type="button"
             className="profile-dropdown-item profile-dropdown-signout"
@@ -145,21 +86,7 @@ export default function UserProfileDropdown() {
             disabled={signingOut}
             onClick={handleSignOut}
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" x2="9" y1="12" y2="12" />
-            </svg>
+            <LogOut size={16} aria-hidden="true" />
             <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
           </button>
         </div>

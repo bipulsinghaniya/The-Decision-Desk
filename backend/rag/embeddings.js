@@ -1,11 +1,8 @@
 
+import "../config/env.js";
 import { Embeddings } from "@langchain/core/embeddings";
 
 import { GoogleGenerativeAI } from "@google/generative-ai";
-
-import dotenv from "dotenv";
-
-dotenv.config();
 
 
 export class CustomGeminiEmbeddings extends Embeddings {
