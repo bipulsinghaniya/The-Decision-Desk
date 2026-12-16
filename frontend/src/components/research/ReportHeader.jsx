@@ -1,138 +1,130 @@
 import { Link } from "react-router-dom";
 import { formatReportDate } from "../../utils/reportFormatters.js";
-import { DDSealSvg } from "../common/BrandLogo.jsx";
-import { BusinessScoreHero } from "./BusinessScorecard.jsx";
-import VerdictStamp from "./VerdictStamp.jsx";
 
 export default function ReportHeader({ report, children }) {
-  const symbol =
-    report.financialSnapshot?.symbol || report.companyIdentity?.symbol || null;
-  const exchange =
-    report.financialSnapshot?.exchange ||
-    report.companyIdentity?.exchange ||
-    null;
-  const currency =
-    report.financialSnapshot?.currency ||
-    report.companyIdentity?.currency ||
-    null;
-  const tickerLine = [symbol, exchange, currency].filter(Boolean).join(" | ");
+  const score = report.businessScorecard?.score;
+  const hasScore =
+    typeof score === "number" &&
+    Number.isFinite(score) &&
+    score >= 0 &&
+    score <= 100;
 
-  const businessOutlook = report.businessAssessment?.outlook || "UNKNOWN";
-  const valuationStatus = report.valuationAssessment?.status || "UNAVAILABLE";
-  const verdictWithheld = report.verdict === "INSUFFICIENT DATA";
-  const outlook =
-    report.businessOutlookLabel ||
-    (typeof report.businessAssessment === "string"
-      ? report.businessAssessment
-      : report.businessAssessment?.outlook) ||
-    "";
-  const outlookNormalized = [
-    "POSITIVE",
-    "NEUTRAL",
-    "NEGATIVE",
-    "FAVORABLE",
-    "MIXED",
-    "UNFAVORABLE",
-  ].includes(String(outlook).trim().toUpperCase())
-    ? String(outlook).trim().toUpperCase()
-    : "";
-  const outlookLabel = outlookNormalized
-    ? outlookNormalized.charAt(0) + outlookNormalized.slice(1).toLowerCase()
-    : "";
+  const evidenceCoverage = report.businessScorecard?.coverage;
+  const isProvisional =
+    hasScore &&
+    (report.businessScorecard?.status === "PARTIAL" ||
+      report.businessScorecard?.status === "PROVISIONAL");
+
+  const decision = report.verdict || "WITHHELD";
+  const verdictWithheld =
+    decision === "INSUFFICIENT DATA" || decision === "WITHHELD";
+
+  const verdictTone =
+    decision === "INVEST"
+      ? "tone-invest"
+      : decision === "HOLD"
+        ? "tone-hold"
+        : decision === "AVOID"
+          ? "tone-avoid"
+          : "tone-withheld";
+
+  const scoreTone = !hasScore
+    ? "tone-withheld"
+    : score >= 70
+      ? "tone-invest"
+      : score >= 45
+        ? "tone-hold"
+        : "tone-avoid";
+
   const verdictReason =
     report.verdictReason ||
     report.verdictRationale ||
-    (verdictWithheld ? "Insufficient data for an investment verdict" : "");
-  const openingClass = report.businessScorecard
-    ? "report-opening report-opening-scored"
-    : "report-opening";
-
-  const watermarkTone =
-    report.verdict === "INVEST"
-      ? "watermark-invest"
-      : report.verdict === "HOLD"
-        ? "watermark-hold"
-        : report.verdict === "AVOID"
-          ? "watermark-avoid"
-          : "watermark-emerald";
+    (verdictWithheld ? "Insufficient data for an investment verdict." : "");
 
   return (
     <header className="report-hero" id="overview">
-      <div className={`report-watermark ${watermarkTone}`} aria-hidden="true">
-        <DDSealSvg size={320} decorative />
+      {/* Top Bar */}
+      <div className="report-hero-top">
+        <p className="report-hero-brand">
+          The Decision Desk · {report.company}
+        </p>
+        <span className="report-generated-at">
+          {formatReportDate(report.completedAt)}
+        </span>
       </div>
 
-      <div className="report-hero-top">
-        <div className="report-identity">
-          <p className="report-eyebrow">
-            THE DECISION DESK · INVESTMENT RESEARCH
-          </p>
-          <h1>{report.company}</h1>
-          <div className="report-meta-line">
-            {tickerLine && <span className="report-ticker-pill">{tickerLine}</span>}
-            {report.officialDomain && (
-              <span className="report-domain">{report.officialDomain}</span>
-            )}
-            <span className="report-generated-at">
-              {formatReportDate(report.completedAt)}
-            </span>
+      {/* Main Content */}
+      <div className="report-hero-main">
+        {/* Left Section */}
+        <div className="report-hero-left">
+          <p className="report-verdict-eyebrow">Official Investment Verdict</p>
+
+          <div
+            className={`report-verdict-stamp ${verdictTone}`}
+            aria-label={`Investment verdict: ${decision}`}
+          >
+            {decision}
           </div>
+
+          {verdictReason && (
+            <p className="report-verdict-detail">{verdictReason}</p>
+          )}
+
+          <div className="report-hero-summary">{children}</div>
         </div>
 
-        <div className="report-hero-actions no-print">
-          <Link to="/dashboard" className="button secondary small">
+        {/* Right Section */}
+        <div className="report-hero-right">
+          <aside
+            className="report-hero-score-card"
+            aria-labelledby="business-score-title"
+          >
+            <p id="business-score-title" className="report-score-card-label">
+              Business Research Score
+            </p>
+
+            {hasScore ? (
+              <>
+                <div className={`report-score-card-value ${scoreTone}`}>
+                  {score}
+                  <span>/100</span>
+                </div>
+
+                <div className="report-score-progress-track">
+                  <div
+                    className={`report-score-progress-fill ${scoreTone}`}
+                    style={{ width: `${score}%` }}
+                  />
+                </div>
+              </>
+            ) : (
+              <p className="report-score-unavailable">Score unavailable</p>
+            )}
+
+            {evidenceCoverage != null && (
+              <p className="report-score-coverage">
+                {evidenceCoverage}% evidence coverage
+                {isProvisional ? " · Provisional" : ""}
+              </p>
+            )}
+          </aside>
+
+          <Link
+            to="/dashboard"
+            className="report-hero-btn-primary no-print"
+          >
             New Research
           </Link>
+
           <button
             type="button"
             onClick={() => window.print()}
-            className="button small report-print-button"
+            className="report-hero-btn-secondary no-print"
           >
             Print / Save as PDF
           </button>
         </div>
       </div>
-
-      <div className={openingClass}>
-        <div className="report-opening-decision">
-          <div className="report-decision">
-            <div className="report-verdict-stack">
-              <VerdictStamp verdict={report.verdict} size="large" />
-
-              <div className="report-outlook-block">
-                <span className="report-outlook-label">Business Outlook</span>
-                <strong className="report-outlook-value">
-                  {outlookLabel || businessOutlook}
-                </strong>
-              </div>
-            </div>
-
-            {verdictReason && (
-              <p className="report-verdict-detail">{verdictReason}</p>
-            )}
-
-            <div className="report-status-row">
-              <span className="report-status-pill">
-                Valuation: <strong>{valuationStatus}</strong>
-              </span>
-              {verdictWithheld && (
-                <span className="report-status-pill report-status-pill-warn">
-                  Verdict withheld — insufficient data
-                </span>
-              )}
-              {report.researchStatus === "PARTIAL" && (
-                <span className="report-status-pill report-status-pill-warn">
-                  Partial evidence coverage
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <BusinessScoreHero scorecard={report.businessScorecard} />
-      </div>
-
-      <div className="report-hero-summary">{children}</div>
     </header>
   );
 }
