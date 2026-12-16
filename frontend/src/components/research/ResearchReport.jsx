@@ -1,6 +1,5 @@
 import ReportHeader from "./ReportHeader.jsx";
 import ReportMetrics from "./ReportMetrics.jsx";
-import FinancialSnapshot from "./FinancialSnapshot.jsx";
 import ExecutiveSummary from "./ExecutiveSummary.jsx";
 import AgentVerification from "./AgentVerification.jsx";
 import FinancialAnalysis from "./FinancialAnalysis.jsx";
@@ -13,7 +12,6 @@ import { normalizeResearchReport } from "../../utils/normalizeResearchReport.js"
 
 const NAV_LINKS = [
   { href: "#overview", label: "Overview" },
-  { href: "#financial-snapshot", label: "Snapshot" },
   { href: "#financial", label: "Financial" },
   { href: "#market", label: "Market" },
   { href: "#news", label: "News" },
@@ -50,8 +48,6 @@ export default function ResearchReport({ research }) {
       </nav>
 
       <ReportMetrics report={report} />
-
-      <FinancialSnapshot snapshot={report.financialSnapshot} />
 
       <FinancialAnalysis
         agent={getAgent("financial")}
