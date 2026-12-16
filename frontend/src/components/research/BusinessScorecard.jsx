@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { CitationText } from "./CitationText.jsx";
 import ReportSection from "./ReportSection.jsx";
 
@@ -39,16 +38,13 @@ export function BusinessScoreHero({ scorecard }) {
         <span>{scorecard.coverage}% evidence coverage</span>
       </div>
 
-      <div className="report-score-actions no-print">
-        {scorecard.dimensions.length > 0 ? (
+      {scorecard.dimensions.length > 0 ? (
+        <div className="report-score-actions no-print">
           <a className="report-score-jump" href="#score-breakdown">
             See score breakdown <span aria-hidden="true">↓</span>
           </a>
-        ) : null}
-        <Link to="/dashboard" className="button secondary small">
-          New Research
-        </Link>
-      </div>
+        </div>
+      ) : null}
     </aside>
   );
 }

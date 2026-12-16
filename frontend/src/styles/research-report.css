@@ -66,25 +66,50 @@
   color: var(--primary);
 }
 
+.report-meta-line {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.report-ticker-pill {
+  font-weight: 650;
+  color: var(--primary);
+  letter-spacing: 0.03em;
+}
+
 .report-domain {
-  margin: 4px 0 0;
   color: var(--mint);
-  font-size: 0.95rem;
 }
 
 .report-status-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .report-status-pill {
-  padding: 4px 12px;
+  padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: rgba(16, 28, 23, 0.85);
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
+}
+
+.report-status-pill strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.report-status-pill-warn {
+  border-color: rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.08);
+  color: #fde68a;
 }
 
 .report-verdict {
@@ -626,35 +651,76 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
-  align-items: start;
+  align-items: center;
 }
 
 .report-opening-scored {
   grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.85fr);
 }
 
-.report-opening-decision,
-.report-opening-thesis {
+.report-opening-decision {
   display: grid;
   min-width: 0;
-  gap: 14px;
+  gap: 10px;
 }
 
-@media (min-width: 901px) {
-  .report-opening-scored .report-opening-decision {
-    grid-column: 1;
-    grid-row: 1;
-  }
+.report-verdict-stack {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
 
-  .report-opening-scored .report-opening-thesis {
-    grid-column: 1;
-    grid-row: 2;
-  }
+.report-outlook-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
 
-  .report-opening-scored .report-score-hero {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
+.report-outlook-label {
+  font-size: 0.76rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.report-outlook-value {
+  font-family: var(--heading);
+  font-size: 1.05rem;
+  color: var(--mint);
+}
+
+.report-hero-summary {
+  padding-top: 16px;
+  border-top: 1px solid rgba(40, 68, 57, 0.7);
+}
+
+.report-hero-summary .report-section {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+.report-hero-summary .report-section-header {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+}
+
+.verdict-stamp-large {
+  padding: 12px 22px;
+  border-radius: 10px;
+  transform: rotate(-2deg);
+}
+
+.verdict-stamp-large .verdict-stamp-title {
+  font-size: clamp(1.5rem, 3vw, 2.05rem);
+  letter-spacing: 0.1em;
+}
+
+.verdict-stamp-large .verdict-stamp-sub {
+  font-size: 0.72rem;
 }
 
 .report-verdict-row {

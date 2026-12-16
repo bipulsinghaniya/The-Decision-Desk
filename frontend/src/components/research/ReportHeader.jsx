@@ -1,11 +1,10 @@
 import { Link } from "react-router-dom";
-import { formatReportDate, getVerdictStyle } from "../../utils/reportFormatters.js";
+import { formatReportDate } from "../../utils/reportFormatters.js";
 import { DDSealSvg } from "../common/BrandLogo.jsx";
 import { BusinessScoreHero } from "./BusinessScorecard.jsx";
 import VerdictStamp from "./VerdictStamp.jsx";
 
 export default function ReportHeader({ report, children }) {
-  const verdictStyle = getVerdictStyle(report.verdict);
   const symbol =
     report.financialSnapshot?.symbol || report.companyIdentity?.symbol || null;
   const exchange =
@@ -64,23 +63,25 @@ export default function ReportHeader({ report, children }) {
       </div>
 
       <div className="report-hero-top">
-        <div>
+        <div className="report-identity">
           <p className="report-eyebrow">
-            THE DECISION DESK · INVESTMENT RESEARCH VERDICT
+            THE DECISION DESK · INVESTMENT RESEARCH
           </p>
           <h1>{report.company}</h1>
-          {tickerLine && <p className="report-ticker-line">{tickerLine}</p>}
-          {report.officialDomain && (
-            <p className="report-domain">{report.officialDomain}</p>
-          )}
-          <p className="report-generated-at">
-            Research Date: {formatReportDate(report.completedAt)}
-          </p>
+          <div className="report-meta-line">
+            {tickerLine && <span className="report-ticker-pill">{tickerLine}</span>}
+            {report.officialDomain && (
+              <span className="report-domain">{report.officialDomain}</span>
+            )}
+            <span className="report-generated-at">
+              {formatReportDate(report.completedAt)}
+            </span>
+          </div>
         </div>
 
         <div className="report-hero-actions no-print">
           <Link to="/dashboard" className="button secondary small">
-            Back to Dashboard
+            New Research
           </Link>
           <button
             type="button"
@@ -95,61 +96,43 @@ export default function ReportHeader({ report, children }) {
       <div className={openingClass}>
         <div className="report-opening-decision">
           <div className="report-decision">
-            <div className="report-verdict-row">
-              <VerdictStamp verdict={report.verdict} />
-              {verdictWithheld ? (
-                <div className="report-outlook">
-                  <small>Business assessment</small>
-                  <h2>
-                    {outlookLabel
-                      ? `${outlookLabel} business outlook`
-                      : "Business research"}
-                  </h2>
-                </div>
-              ) : (
-                <div className={`report-verdict verdict-${verdictStyle}`}>
-                  <small>Investment verdict</small>
-                  <h2>{report.verdict}</h2>
-                </div>
-              )}
+            <div className="report-verdict-stack">
+              <VerdictStamp verdict={report.verdict} size="large" />
+
+              <div className="report-outlook-block">
+                <span className="report-outlook-label">Business Outlook</span>
+                <strong className="report-outlook-value">
+                  {outlookLabel || businessOutlook}
+                </strong>
+              </div>
             </div>
 
             {verdictReason && (
               <p className="report-verdict-detail">{verdictReason}</p>
             )}
 
-            <div className="report-assessment-pills">
-              {!verdictWithheld && (
-                <div className="report-assessment-box">
-                  <small>Business Assessment</small>
-                  <strong>{businessOutlook}</strong>
-                </div>
+            <div className="report-status-row">
+              <span className="report-status-pill">
+                Valuation: <strong>{valuationStatus}</strong>
+              </span>
+              {verdictWithheld && (
+                <span className="report-status-pill report-status-pill-warn">
+                  Verdict withheld — insufficient data
+                </span>
               )}
-              <div className="report-assessment-box">
-                <small>Valuation Assessment</small>
-                <strong>{valuationStatus}</strong>
-              </div>
+              {report.researchStatus === "PARTIAL" && (
+                <span className="report-status-pill report-status-pill-warn">
+                  Partial evidence coverage
+                </span>
+              )}
             </div>
-
-            {report.researchStatus === "PARTIAL" && (
-              <p className="report-coverage" role="note">
-                Partial research. Some areas did not have enough verified evidence.
-              </p>
-            )}
           </div>
         </div>
 
         <BusinessScoreHero scorecard={report.businessScorecard} />
-
-        <div className="report-opening-thesis">{children}</div>
       </div>
 
-      {verdictWithheld && (
-        <div className="report-verdict-note">
-          <strong>Investment verdict withheld</strong>
-          {verdictReason && <p>{verdictReason}</p>}
-        </div>
-      )}
+      <div className="report-hero-summary">{children}</div>
     </header>
   );
 }

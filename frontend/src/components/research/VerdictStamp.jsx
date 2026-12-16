@@ -21,13 +21,14 @@ const STAMP_STYLES = {
   },
 };
 
-export default function VerdictStamp({ verdict }) {
+export default function VerdictStamp({ verdict, size = "default" }) {
   const normalized = String(verdict || "INSUFFICIENT DATA").trim().toUpperCase();
   const config = STAMP_STYLES[normalized] || STAMP_STYLES["INSUFFICIENT DATA"];
+  const sizeClass = size === "large" ? "verdict-stamp-large" : "";
 
   return (
     <div
-      className={`verdict-stamp verdict-stamp-${config.tone}`}
+      className={`verdict-stamp verdict-stamp-${config.tone} ${sizeClass}`.trim()}
       aria-label={`Investment verdict: ${normalized}`}
     >
       <span className="verdict-stamp-title">{config.title}</span>
