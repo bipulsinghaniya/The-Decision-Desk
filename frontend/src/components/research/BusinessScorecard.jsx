@@ -37,14 +37,6 @@ export function BusinessScoreHero({ scorecard }) {
         ) : null}
         <span>{scorecard.coverage}% evidence coverage</span>
       </div>
-
-      {scorecard.dimensions.length > 0 ? (
-        <div className="report-score-actions no-print">
-          <a className="report-score-jump" href="#score-breakdown">
-            See score breakdown <span aria-hidden="true">↓</span>
-          </a>
-        </div>
-      ) : null}
     </aside>
   );
 }

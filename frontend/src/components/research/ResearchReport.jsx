@@ -1,5 +1,4 @@
 import ReportHeader from "./ReportHeader.jsx";
-import { BusinessScoreBreakdown } from "./BusinessScorecard.jsx";
 import ReportMetrics from "./ReportMetrics.jsx";
 import FinancialSnapshot from "./FinancialSnapshot.jsx";
 import ExecutiveSummary from "./ExecutiveSummary.jsx";
@@ -14,7 +13,6 @@ import { normalizeResearchReport } from "../../utils/normalizeResearchReport.js"
 
 const NAV_LINKS = [
   { href: "#overview", label: "Overview" },
-  { href: "#score-breakdown", label: "Score breakdown" },
   { href: "#financial-snapshot", label: "Snapshot" },
   { href: "#financial", label: "Financial" },
   { href: "#market", label: "Market" },
@@ -37,12 +35,6 @@ export default function ResearchReport({ research }) {
   const getAgent = (name) =>
     report.agents.find((agent) => agent.agent === name);
 
-  const visibleNavLinks = NAV_LINKS.filter(
-    (item) =>
-      item.href !== "#score-breakdown" ||
-      Boolean(report.businessScorecard?.dimensions?.length)
-  );
-
   return (
     <div className="research-report">
       <ReportHeader report={report}>
@@ -50,17 +42,12 @@ export default function ResearchReport({ research }) {
       </ReportHeader>
 
       <nav className="report-navigation no-print" aria-label="Report sections">
-        {visibleNavLinks.map((item) => (
+        {NAV_LINKS.map((item) => (
           <a key={item.href} href={item.href} className="report-nav-link">
             {item.label}
           </a>
         ))}
       </nav>
-
-      <BusinessScoreBreakdown
-        scorecard={report.businessScorecard}
-        evidence={report.evidence}
-      />
 
       <ReportMetrics report={report} />
 
