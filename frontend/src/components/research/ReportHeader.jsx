@@ -150,13 +150,6 @@ export default function ReportHeader({ report, children }) {
           {verdictReason && <p>{verdictReason}</p>}
         </div>
       )}
-
-      {report.sampleReport && (
-        <p className="report-warning" role="note">
-          This research uses a sample of the annual report (20-chunk subset) and
-          does not represent complete annual report coverage.
-        </p>
-      )}
     </header>
   );
 }

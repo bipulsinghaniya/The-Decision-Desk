@@ -42,6 +42,7 @@ export default function ReportSources({ sources = [], evidence = [] }) {
   }
 
   const dedupedSources = [...sourceMap.values()];
+  const visibleSources = dedupedSources.slice(0, 4);
 
   return (
     <ReportSection
@@ -49,13 +50,13 @@ export default function ReportSources({ sources = [], evidence = [] }) {
       title="Research Sources"
       subtitle="Deduplicated external references from verified research outputs"
     >
-      {dedupedSources.length === 0 ? (
+      {visibleSources.length === 0 ? (
         <p className="report-unavailable">
           No valid external sources were recorded for this report.
         </p>
       ) : (
         <ul className="report-sources-list">
-          {dedupedSources.map((source) => (
+          {visibleSources.map((source) => (
             <li key={source.url} className="report-source-item">
               <div className="report-source-meta">
                 <strong>{source.title || source.domain || "External source"}</strong>

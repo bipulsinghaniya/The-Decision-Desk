@@ -13,20 +13,26 @@ export function CitationText({
 
         if (match && knownIds.has(match[1])) {
           const claimId = match[1];
-          return (
-            <a
-              key={index}
-              href={`#claim-${claimId}`}
-              className="citation-link"
-              onClick={(event) => {
-                if (onSelectCitation) {
+          if (onSelectCitation) {
+            return (
+              <a
+                key={index}
+                href={`#claim-${claimId}`}
+                className="citation-link"
+                onClick={(event) => {
                   event.preventDefault();
                   onSelectCitation(claimId);
-                }
-              }}
-            >
+                }}
+              >
+                {part}
+              </a>
+            );
+          }
+
+          return (
+            <span key={index} className="citation-link">
               {part}
-            </a>
+            </span>
           );
         }
 
