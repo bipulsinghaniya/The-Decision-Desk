@@ -14,11 +14,14 @@ process.env.NODE_ENV = "development";
 const app = require("../app.cjs");
 const User = require("../models/User.cjs");
 const redisClient = require("../config/redis.cjs");
+const sendEmail = require("../utils/sendEmail.cjs");
 const {
   setEmailSender,
   resolveTransportMode,
   getEmailTransportConfig,
-} = require("../utils/sendEmail.cjs");
+  BREVO_API_URL,
+  BREVO_HTTP_TIMEOUT_MS,
+} = sendEmail;
 const { setGoogleVerifier } = require("../controllers/authController.cjs");
 
 let mongoServer;
@@ -324,5 +327,146 @@ describe("Auth API with Redis & Configurable SMTP", () => {
     });
     assert.equal(weakRes.status, 400);
     assert.match(weakRes.body.message, /uppercase|number|special/i);
+  });
+
+  it("sends email via Brevo HTTP API over HTTPS with 8000ms timeout when brevo transport is active", async () => {
+    const originalFetch = globalThis.fetch;
+    const prevTransport = process.env.EMAIL_TRANSPORT;
+    const prevApiKey = process.env.BREVO_API_KEY;
+    const prevSenderEmail = process.env.SENDER_EMAIL;
+    const prevSenderName = process.env.SENDER_NAME;
+
+    let capturedUrl = null;
+    let capturedOptions = null;
+
+    setEmailSender(null);
+    process.env.EMAIL_TRANSPORT = "brevo";
+    process.env.BREVO_API_KEY = "xkeysib-test-key";
+    process.env.SENDER_EMAIL = "noreply@thedecisiondesk.com";
+    process.env.SENDER_NAME = "The Decision Desk";
+
+    globalThis.fetch = async (url, options) => {
+      capturedUrl = url;
+      capturedOptions = options;
+      return {
+        ok: true,
+        status: 201,
+        json: async () => ({ messageId: "<brevo-msg-123>" }),
+      };
+    };
+
+    try {
+      assert.equal(BREVO_HTTP_TIMEOUT_MS, 8000);
+      const result = await sendEmail({
+        email: "user@example.com",
+        subject: "Verify your email",
+        html: "<p>123456</p>",
+      });
+
+      assert.equal(result.messageId, "<brevo-msg-123>");
+      assert.equal(capturedUrl, BREVO_API_URL);
+      assert.equal(capturedOptions.method, "POST");
+      assert.equal(capturedOptions.headers["api-key"], "xkeysib-test-key");
+      assert.ok(capturedOptions.signal);
+
+      const parsedBody = JSON.parse(capturedOptions.body);
+      assert.deepEqual(parsedBody.sender, {
+        name: "The Decision Desk",
+        email: "noreply@thedecisiondesk.com",
+      });
+      assert.deepEqual(parsedBody.to, [{ email: "user@example.com" }]);
+      assert.equal(parsedBody.subject, "Verify your email");
+      assert.equal(parsedBody.htmlContent, "<p>123456</p>");
+    } finally {
+      globalThis.fetch = originalFetch;
+      process.env.EMAIL_TRANSPORT = prevTransport;
+      process.env.BREVO_API_KEY = prevApiKey;
+      process.env.SENDER_EMAIL = prevSenderEmail;
+      process.env.SENDER_NAME = prevSenderName;
+      setEmailSender(async (payload) => {
+        sentEmails.push(payload);
+        return { messageId: `mock-${sentEmails.length}` };
+      });
+    }
+  });
+
+  it("handles Brevo HTTP API auth, quota, missing-key, and timeout errors gracefully", async () => {
+    const originalFetch = globalThis.fetch;
+    const prevTransport = process.env.EMAIL_TRANSPORT;
+    const prevApiKey = process.env.BREVO_API_KEY;
+    const prevSenderEmail = process.env.SENDER_EMAIL;
+
+    setEmailSender(null);
+    process.env.EMAIL_TRANSPORT = "brevo";
+    process.env.SENDER_EMAIL = "noreply@thedecisiondesk.com";
+
+    try {
+      delete process.env.BREVO_API_KEY;
+      await assert.rejects(
+        () =>
+          sendEmail({
+            email: "user@example.com",
+            subject: "Test",
+            html: "<p>Test</p>",
+          }),
+        (err) => err.code === "BREVO_CONFIG_ERROR"
+      );
+
+      process.env.BREVO_API_KEY = "xkeysib-test-key";
+
+      globalThis.fetch = async () => ({
+        ok: false,
+        status: 401,
+        json: async () => ({ code: "unauthorized", message: "Key not found" }),
+      });
+      await assert.rejects(
+        () =>
+          sendEmail({
+            email: "user@example.com",
+            subject: "Test",
+            html: "<p>Test</p>",
+          }),
+        (err) => err.code === "BREVO_AUTH_ERROR" && err.responseCode === 401
+      );
+
+      globalThis.fetch = async () => ({
+        ok: false,
+        status: 429,
+        json: async () => ({ message: "Daily quota exceeded" }),
+      });
+      await assert.rejects(
+        () =>
+          sendEmail({
+            email: "user@example.com",
+            subject: "Test",
+            html: "<p>Test</p>",
+          }),
+        (err) => err.code === "BREVO_QUOTA_EXCEEDED" && err.responseCode === 429
+      );
+
+      globalThis.fetch = async () => {
+        const abortErr = new Error("The operation was aborted");
+        abortErr.name = "AbortError";
+        throw abortErr;
+      };
+      await assert.rejects(
+        () =>
+          sendEmail({
+            email: "user@example.com",
+            subject: "Test",
+            html: "<p>Test</p>",
+          }),
+        (err) => err.code === "BREVO_TIMEOUT"
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+      process.env.EMAIL_TRANSPORT = prevTransport;
+      process.env.BREVO_API_KEY = prevApiKey;
+      process.env.SENDER_EMAIL = prevSenderEmail;
+      setEmailSender(async (payload) => {
+        sentEmails.push(payload);
+        return { messageId: `mock-${sentEmails.length}` };
+      });
+    }
   });
 });
