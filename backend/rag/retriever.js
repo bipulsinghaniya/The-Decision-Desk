@@ -55,7 +55,7 @@ export function buildResearchContext(chunks) {
   return chunks
     .map((chunk, index) =>
       `
-[EVIDENCE ${index + 1}]
+[RAG-${index + 1}]
 
 Company: ${chunk.metadata.company}
 

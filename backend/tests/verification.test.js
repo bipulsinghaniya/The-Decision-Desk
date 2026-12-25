@@ -111,7 +111,7 @@ async function testCorrectEvidence() {
   console.log("PASS: Correct evidence");
 }
 
-// TEST 2: Fabricated quotation
+// TEST 2: Fabricated quotation (3/4 = 75% passes 60% threshold, excludes unsupported claim)
 
 async function testFakeQuote() {
   const result = await verifyAgentResult(financialResult, {
@@ -126,13 +126,15 @@ async function testFakeQuote() {
     },
   });
 
-  assert.equal(result.verified, false);
+  assert.equal(result.verified, true);
 
   assert.equal(result.evidenceScore, 75);
 
   assert.equal(result.claims[0].status, "UNSUPPORTED");
 
-  console.log("PASS: Fabricated quote detected");
+  assert.equal(result.usableClaimCount, 3);
+
+  console.log("PASS: Fabricated quote detected and excluded");
 }
 
 // TEST 3: Invalid citation
@@ -254,7 +256,7 @@ async function testMissingEvidence() {
   console.log("PASS: Missing evidence detected");
 }
 
-// TEST 7: Fabricated evidence ID
+// TEST 7: Fabricated evidence ID (2/4 = 50% fails 60% threshold)
 
 async function testInvalidEvidenceId() {
   const result = await verifyAgentResult(financialResult, {
@@ -264,6 +266,7 @@ async function testInvalidEvidenceId() {
       const response = createAssessment();
 
       response.claims[0].evidenceIds = ["RAG-999"];
+      response.claims[1].evidenceIds = ["RAG-999"];
 
       return response;
     },
@@ -271,9 +274,69 @@ async function testInvalidEvidenceId() {
 
   assert.equal(result.verified, false);
 
-  assert.equal(result.evidenceScore, 75);
+  assert.equal(result.evidenceScore, 50);
+
+  assert.equal(result.usableClaimCount, 2);
 
   console.log("PASS: Invalid evidence ID detected");
+}
+
+// TEST 9: 60% threshold passes (3/5 supported claims) and ID formatting tolerance
+
+async function testSixtyPercentThresholdAndIdFormatting() {
+  const result = await verifyAgentResult(financialResult, {
+    expectedCompany: "Example Motors",
+    assessClaims: async () => ({
+      company: "Example Motors",
+      agent: "financial",
+      claims: [
+        {
+          claim: "Revenue increased by 10%.",
+          status: "SUPPORTED",
+          evidenceIds: ["[rag-1]"],
+          evidenceQuote: "Revenue increased by 10%.",
+          reason: "Matches evidence.",
+        },
+        {
+          claim: "Profit increased by 5%.",
+          status: "SUPPORTED",
+          evidenceIds: ["RAG-1"],
+          evidenceQuote: "Profit increased by 5%.",
+          reason: "Matches evidence.",
+        },
+        {
+          claim: "Debt remained stable.",
+          status: "SUPPORTED",
+          evidenceIds: [" rag-1 "],
+          evidenceQuote: "Debt remained stable.",
+          reason: "Matches evidence.",
+        },
+        {
+          claim: "Unsupported claim 1",
+          status: "UNSUPPORTED",
+          evidenceIds: [],
+          evidenceQuote: "",
+          reason: "Missing.",
+        },
+        {
+          claim: "Unsupported claim 2",
+          status: "UNSUPPORTED",
+          evidenceIds: [],
+          evidenceQuote: "",
+          reason: "Missing.",
+        },
+      ],
+      issues: [],
+      feedback: "",
+      summary: "3 of 5 supported.",
+    }),
+  });
+
+  assert.equal(result.evidenceScore, 60);
+  assert.equal(result.verified, true);
+  assert.equal(result.usableClaimCount, 3);
+
+  console.log("PASS: 60% threshold and evidence ID normalization");
 }
 
 // TEST 8: High-severity contradiction
@@ -326,7 +389,9 @@ async function runTests() {
 
     await testCriticalIssue();
 
-    console.log("\nAll 8 Verification Tests Passed!");
+    await testSixtyPercentThresholdAndIdFormatting();
+
+    console.log("\nAll 9 Verification Tests Passed!");
   } catch (error) {
     console.error("Verification test failed:", error.message);
 

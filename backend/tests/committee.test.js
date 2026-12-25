@@ -127,36 +127,45 @@ test("Score of 100 with verified=false is excluded", () => {
   assert.ok(evidence.excludedAgents.includes("financial"));
 });
 
-test("Missing financial evidence skips Gemini", async () => {
+test("Missing financial evidence still generates business report while withholding investment verdict", async () => {
   const state = makeState(["market", "news", "risk"]);
   let calls = 0;
 
   const result = await runCommitteeAgent(state, {
-    generateReport: async () => {
+    generateReport: async (evidence) => {
       calls++;
-      throw new Error("Must not execute");
+      return {
+        ...mockReport(evidence),
+        executiveSummary: "[MARKET-CLAIM-1] Stable operations.",
+        financialSummary: "Verified information is unavailable.",
+      };
     },
   });
 
-  assert.equal(calls, 0);
+  assert.equal(calls, 1);
+  assert.equal(result.status, "COMPLETED");
   assert.equal(result.report.verdict, "INSUFFICIENT DATA");
-  assert.equal(result.usedLLM, false);
+  assert.equal(result.usedLLM, true);
 });
 
-test("Missing risk evidence skips Gemini", async () => {
+test("Missing risk evidence still generates business report while withholding investment verdict", async () => {
   const state = makeState(["financial", "market", "news"]);
   let calls = 0;
 
   const result = await runCommitteeAgent(state, {
-    generateReport: async () => {
+    generateReport: async (evidence) => {
       calls++;
-      throw new Error("Must not execute");
+      return {
+        ...mockReport(evidence),
+        riskSummary: "Verified information is unavailable.",
+      };
     },
   });
 
-  assert.equal(calls, 0);
+  assert.equal(calls, 1);
+  assert.equal(result.status, "COMPLETED");
   assert.equal(result.report.verdict, "INSUFFICIENT DATA");
-  assert.equal(result.usedLLM, false);
+  assert.equal(result.usedLLM, true);
 });
 
 test("All agents rejected skips Gemini", async () => {

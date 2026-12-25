@@ -1,7 +1,7 @@
 import { searchTavily } from "../tools/searchTool.js";
 import { isBlockedDomain } from "../utils/urlSecurity.js";
 
-const EXCLUDED_DOMAINS = new Set([
+const THIRD_PARTY_CONTEXT_DOMAINS = new Set([
   "linkedin.com",
   "twitter.com",
   "x.com",
@@ -120,11 +120,11 @@ function getRegistrableDomain(hostname) {
   return lastTwo;
 }
 
-function isExcludedDomain(domain) {
+export function isThirdPartyContextDomain(domain) {
   const clean = normalizeHostname(domain);
   if (!clean) return true;
-  for (const excluded of EXCLUDED_DOMAINS) {
-    if (clean === excluded || clean.endsWith(`.${excluded}`)) {
+  for (const thirdParty of THIRD_PARTY_CONTEXT_DOMAINS) {
+    if (clean === thirdParty || clean.endsWith(`.${thirdParty}`)) {
       return true;
     }
   }
@@ -231,16 +231,20 @@ export async function discoverCompany(
     );
     allResults = batches.flat();
   } catch (error) {
-    console.error("[CompanyDiscovery] Search failed:", error?.name || "Error");
+    const errCode = error?.code || error?.name || "Error";
+    const errMsg = error?.message ? String(error.message).split(/\r?\n/)[0] : "Search failed";
+    console.error("[CompanyDiscovery] Search failed:", errCode, errMsg);
     return {
       company: cleanCompany,
       officialDomain: null,
       status: "FAILED",
       sources: [],
+      diagnosticReason: `${errCode}: ${errMsg}`,
     };
   }
 
   const candidates = new Map();
+  const supplementarySources = [];
 
   for (const item of allResults) {
     if (!item || typeof item.url !== "string") continue;
@@ -255,12 +259,25 @@ export async function discoverCompany(
     if (parsed.protocol !== "https:") continue;
 
     const hostname = normalizeHostname(parsed.hostname);
-    if (!hostname || isBlockedDomain(hostname) || isExcludedDomain(hostname)) {
+    if (!hostname || isBlockedDomain(hostname)) {
       continue;
     }
 
     const domain = getRegistrableDomain(hostname);
-    if (!domain || isBlockedDomain(domain) || isExcludedDomain(domain)) {
+    if (!domain || isBlockedDomain(domain)) {
+      continue;
+    }
+
+    if (isThirdPartyContextDomain(hostname) || isThirdPartyContextDomain(domain)) {
+      if (
+        supplementarySources.length < 5 &&
+        !supplementarySources.some((s) => s.url === parsed.href)
+      ) {
+        supplementarySources.push({
+          title: String(item.title || domain).trim().slice(0, 200),
+          url: parsed.href.slice(0, 500),
+        });
+      }
       continue;
     }
 
@@ -351,5 +368,6 @@ export async function discoverCompany(
     officialDomain: top.domain,
     status: "RESOLVED",
     sources: top.sources,
+    supplementarySources,
   };
 }

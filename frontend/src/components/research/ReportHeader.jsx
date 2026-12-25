@@ -41,6 +41,21 @@ export default function ReportHeader({ report, children }) {
     report.verdictRationale ||
     (verdictWithheld ? "Insufficient data for an investment verdict." : "");
 
+  const researchStatusLabel =
+    report.researchStatus === "COMPLETED"
+      ? "Complete research"
+      : report.researchStatus === "PARTIAL"
+        ? "Partial research"
+        : "No verified evidence";
+
+  const hasExternalApiIssue = (report.limitations || []).some((item) =>
+    /tavily|api|quota|rate limit|timeout|unavailable/i.test(String(item))
+  );
+
+  const valuationUnavailable =
+    !report.valuationAssessment ||
+    report.valuationAssessment.status === "UNAVAILABLE";
+
   return (
     <header className="report-hero" id="overview">
       {/* Top Bar */}
@@ -64,6 +79,27 @@ export default function ReportHeader({ report, children }) {
             aria-label={`Investment verdict: ${decision}`}
           >
             {decision}
+          </div>
+
+          <div className="report-status-row" style={{ marginTop: "12px" }}>
+            <span className="report-status-pill">
+              {researchStatusLabel}
+            </span>
+            {valuationUnavailable && (
+              <span className="report-status-pill">
+                Valuation unavailable
+              </span>
+            )}
+            {verdictWithheld && (
+              <span className="report-status-pill report-status-pill-warn">
+                Investment verdict unavailable
+              </span>
+            )}
+            {report.researchStatus !== "COMPLETED" && hasExternalApiIssue && (
+              <span className="report-status-pill report-status-pill-warn">
+                Partial source availability
+              </span>
+            )}
           </div>
 
           {verdictReason && (

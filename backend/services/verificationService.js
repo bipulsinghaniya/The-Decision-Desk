@@ -13,7 +13,7 @@ import {
   riskSchema,
 } from "../schemas/researchSchema.js";
 
-const MIN_EVIDENCE_SCORE = 80;
+const MIN_EVIDENCE_SCORE = 60;
 
 export const EVIDENCE_TYPES = Object.freeze({
   ANNUAL_REPORT: "ANNUAL_REPORT",
@@ -34,9 +34,19 @@ const schemas = {
 
 function normalizeText(value) {
   return String(value || "")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
+}
+
+function normalizeEvidenceId(id) {
+  return String(id || "")
+    .trim()
+    .replace(/^\[+|\]+$/g, "")
+    .trim()
+    .toUpperCase();
 }
 
 // ==========================================
@@ -223,7 +233,7 @@ export function runRuleBasedChecks(
     normalizeText(result.analysis?.company) !== normalizeText(expectedCompany)
   ) {
     addIssue(
-      "FACTUAL",
+      "COMPANY",
       "HIGH",
       "Company name does not match the requested company."
     );
@@ -234,7 +244,7 @@ export function runRuleBasedChecks(
   const schema = schemas[result.agent];
 
   if (!schema || !schema.safeParse(result.analysis).success) {
-    addIssue("FACTUAL", "HIGH", "Agent analysis does not match its schema.");
+    addIssue("SCHEMA", "HIGH", "Agent analysis does not match its schema.");
 
     return issues;
   }
@@ -348,21 +358,31 @@ export function runRuleBasedChecks(
 
 export function validateClaimEvidence(claims, evidence) {
   const evidenceMap = new Map(evidence.map((item) => [item.id, item]));
+  const normalizedEvidenceMap = new Map(
+    evidence.map((item) => [normalizeEvidenceId(item.id), item])
+  );
 
   return claims.map((claim) => {
     if (claim.status !== "SUPPORTED") {
       return claim;
     }
 
+    const resolvedIds = (claim.evidenceIds || [])
+      .map((id) => {
+        if (evidenceMap.has(id)) return id;
+        const matched = normalizedEvidenceMap.get(normalizeEvidenceId(id));
+        return matched ? matched.id : null;
+      });
+
     const validIds =
-      claim.evidenceIds.length > 0 &&
-      claim.evidenceIds.every((id) => evidenceMap.has(id));
+      resolvedIds.length > 0 && resolvedIds.every((id) => Boolean(id));
 
     const quote = normalizeText(claim.evidenceQuote);
 
     const validQuote =
+      validIds &&
       quote.length > 0 &&
-      claim.evidenceIds.some((id) => {
+      resolvedIds.some((id) => {
         const source = evidenceMap.get(id);
         if (!source) return false;
         if (normalizeText(source.content).includes(quote)) {
@@ -388,7 +408,10 @@ export function validateClaimEvidence(claims, evidence) {
       };
     }
 
-    return claim;
+    return {
+      ...claim,
+      evidenceIds: resolvedIds,
+    };
   });
 }
 
@@ -487,6 +510,10 @@ export async function verifyAgentResult(
 
   const issues = [...ruleIssues, ...assessment.issues];
 
+  const hasGlobalHighSeverityIssue = issues.some(
+    (issue) => issue.severity === "HIGH"
+  );
+
   for (const claim of claims) {
     if (claim.status !== "SUPPORTED") {
       issues.push({
@@ -497,17 +524,17 @@ export async function verifyAgentResult(
     }
   }
 
-  const hasHighSeverityIssue = issues.some(
-    (issue) => issue.severity === "HIGH"
-  );
-
   const hasGlobalIntegrityFailure = ruleIssues.some(
     (issue) =>
-      issue.category === "COMPANY" || issue.category === "MISSING_INFORMATION"
+      issue.category === "COMPANY" ||
+      issue.category === "SCHEMA" ||
+      issue.category === "MISSING_INFORMATION"
   );
 
   const verified =
-    evidenceScore >= MIN_EVIDENCE_SCORE && !hasHighSeverityIssue;
+    evidenceScore >= MIN_EVIDENCE_SCORE &&
+    !hasGlobalHighSeverityIssue &&
+    !hasGlobalIntegrityFailure;
 
   const evidenceMap = new Map(evidence.map((item) => [item.id, item]));
   const supportedClaims = getUsableClaims({

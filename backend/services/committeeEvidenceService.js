@@ -9,45 +9,59 @@ const AGENT_FIELDS = {
 
 function normalizeText(value) {
   return String(value ?? "")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();
 }
 
-function isClaimSupportedByEvidence(claim, evidenceMap) {
+function normalizeEvidenceId(id) {
+  return String(id ?? "")
+    .trim()
+    .replace(/^\[+|\]+$/g, "")
+    .trim()
+    .toUpperCase();
+}
+
+function isClaimSupportedByEvidence(claim, evidenceMap, normalizedEvidenceMap) {
   if (!claim || claim.status !== "SUPPORTED") {
     return null;
   }
 
-  const ids = claim.evidenceIds || [];
+  const rawIds = claim.evidenceIds || [];
+  const resolvedItems = rawIds.map(
+    (id) =>
+      evidenceMap.get(id) ||
+      normalizedEvidenceMap?.get(normalizeEvidenceId(id)) ||
+      null
+  );
   const quote = normalizeText(claim.evidenceQuote);
 
   if (
     !claim.claim?.trim() ||
     !quote ||
-    ids.length === 0 ||
-    !ids.every((id) => evidenceMap.has(id))
+    resolvedItems.length === 0 ||
+    resolvedItems.some((item) => !item)
   ) {
     return null;
   }
 
-  const matchingEvidence = ids
-    .map((id) => evidenceMap.get(id))
-    .filter((item) => {
-      if (normalizeText(item.content).includes(quote)) {
-        return true;
-      }
-      if (
-        item.type === EVIDENCE_TYPES.FINANCIAL_API &&
-        typeof item.value === "number" &&
-        Number.isFinite(item.value) &&
-        quote.includes(normalizeText(String(item.value))) &&
-        (!item.metric || quote.includes(normalizeText(item.metric)))
-      ) {
-        return true;
-      }
-      return false;
-    });
+  const matchingEvidence = resolvedItems.filter((item) => {
+    if (normalizeText(item.content).includes(quote)) {
+      return true;
+    }
+    if (
+      item.type === EVIDENCE_TYPES.FINANCIAL_API &&
+      typeof item.value === "number" &&
+      Number.isFinite(item.value) &&
+      quote.includes(normalizeText(String(item.value))) &&
+      (!item.metric || quote.includes(normalizeText(item.metric)))
+    ) {
+      return true;
+    }
+    return false;
+  });
 
   if (matchingEvidence.length === 0) {
     return null;
@@ -90,6 +104,9 @@ export function buildCommitteeEvidence(state) {
 
     const currentEvidence = result ? buildEvidence(result) : [];
     const currentEvidenceMap = new Map(currentEvidence.map((e) => [e.id, e]));
+    const normalizedCurrentEvidenceMap = new Map(
+      currentEvidence.map((e) => [normalizeEvidenceId(e.id), e])
+    );
 
     const seenClaimTexts = new Set();
     const usableClaims = [];
@@ -98,7 +115,8 @@ export function buildCommitteeEvidence(state) {
     for (const claim of candidateClaims) {
       const matchingEvidence = isClaimSupportedByEvidence(
         claim,
-        currentEvidenceMap
+        currentEvidenceMap,
+        normalizedCurrentEvidenceMap
       );
       if (!matchingEvidence) continue;
 
@@ -133,11 +151,15 @@ export function buildCommitteeEvidence(state) {
         evidence: verification.preservedEvidence,
       });
       const preservedMap = new Map(preservedEvidence.map((e) => [e.id, e]));
+      const normalizedPreservedMap = new Map(
+        preservedEvidence.map((e) => [normalizeEvidenceId(e.id), e])
+      );
 
       for (const claim of verification.preservedSupportedClaims) {
         const matchingEvidence = isClaimSupportedByEvidence(
           claim,
-          preservedMap
+          preservedMap,
+          normalizedPreservedMap
         );
         if (!matchingEvidence) continue;
 
@@ -201,6 +223,15 @@ export function buildCommitteeEvidence(state) {
     ),
   ];
 
+  const diagnosticReasons = [];
+  for (const err of state.errors || []) {
+    if (err?.message) {
+      diagnosticReasons.push(
+        err.agent ? `${err.agent}: ${err.message}` : err.message
+      );
+    }
+  }
+
   return {
     company: state.company,
     researchDate: state.researchDate,
@@ -214,26 +245,49 @@ export function buildCommitteeEvidence(state) {
     financialSnapshot: state.financialSnapshot || null,
     sampleReport,
     limitations: [...limitations],
+    diagnosticReasons: [...new Set(diagnosticReasons)],
   };
 }
 
 export function evaluateBusinessEligibility(evidence) {
   const claims = evidence?.claims || [];
   const coveredAgents = new Set(claims.map((claim) => claim.agent));
-  const verifiedAgents = evidence?.verifiedAgents || [];
-  const eligible =
-    (claims.length >= 4 && coveredAgents.size >= 2) ||
-    (claims.length >= 3 &&
-      verifiedAgents.includes("financial") &&
-      verifiedAgents.includes("risk"));
+
+  if (claims.length >= 3 && coveredAgents.size >= 2) {
+    return {
+      eligible: true,
+      coverageLevel: "BROAD",
+      coveredAgents: [...coveredAgents],
+      supportedClaimCount: claims.length,
+      reasons: [],
+    };
+  }
+
+  if (claims.length >= 1) {
+    return {
+      eligible: false,
+      coverageLevel: "PARTIAL",
+      coveredAgents: [...coveredAgents],
+      supportedClaimCount: claims.length,
+      reasons: [
+        "Partial verified research is available, but coverage is below broad business synthesis threshold (requires at least 3 supported claims across 2 agents).",
+      ],
+    };
+  }
+
+  const diagnosticReasons =
+    evidence?.diagnosticReasons?.length > 0
+      ? evidence.diagnosticReasons
+      : evidence?.limitations?.length > 0
+        ? evidence.limitations
+        : ["No usable supported claims were verified from available sources."];
 
   return {
-    eligible,
-    coveredAgents: [...coveredAgents],
-    supportedClaimCount: claims.length,
-    reasons: eligible
-      ? []
-      : ["Insufficient evidence coverage for a broad business assessment."],
+    eligible: false,
+    coverageLevel: "NONE",
+    coveredAgents: [],
+    supportedClaimCount: 0,
+    reasons: diagnosticReasons,
   };
 }
 

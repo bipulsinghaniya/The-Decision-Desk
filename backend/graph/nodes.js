@@ -792,13 +792,31 @@ export async function committeeNode(state, config) {
             ...metadata
         } = result;
 
-        console.log("[Research Quality]", {
+        const agentDiagnostics = {};
+        for (const name of ["financial", "market", "news", "risk"]) {
+            const agentRes = state[`${name}Analysis`];
+            const ver = state.verificationResults?.[name];
+            agentDiagnostics[name] = {
+                status: state.agentStatus?.[name] || "SKIPPED",
+                ragResults: agentRes?.evidence?.annualReport?.length || 0,
+                webResults: agentRes?.evidence?.web?.length || 0,
+                financialApiMetrics: agentRes?.evidence?.financialApi?.length || 0,
+                verified: Boolean(ver?.verified),
+                evidenceScore: ver?.evidenceScore ?? 0,
+                supportedClaims: ver?.usableClaimCount ?? ver?.supportedClaims?.length ?? 0,
+            };
+        }
+
+        console.log("[Research Diagnostics]", {
             company: state.company,
             symbol: state.companyIdentity?.symbol ?? null,
-            financialApiAvailable: Boolean(state.financialSnapshot),
+            annualReportStatus: state.documentInfo ? "SUCCESS" : "UNAVAILABLE",
+            financialApiStatus: state.financialSnapshot ? "SUCCESS" : "UNAVAILABLE",
+            agents: agentDiagnostics,
             verifiedAgents: result.verifiedAgents || [],
             partiallyUsableAgents: result.partiallyUsableAgents || [],
             supportedClaimCount: result.supportedClaimCount || 0,
+            coverageLevel: result.coverageLevel || null,
             committeeStatus: status,
             businessOutlook: report?.businessAssessment?.outlook ?? null,
             valuationStatus: report?.valuationAssessment?.status ?? null,

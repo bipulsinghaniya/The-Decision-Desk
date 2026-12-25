@@ -181,11 +181,11 @@ export function createInsufficientDataReport(evidence, reasons = []) {
       : "LIMITED"
     : "NONE";
 
-  const highlights = selectFallbackHighlights(claims, 4);
+  const highlights = selectFallbackHighlights(claims, 6);
   const executiveSummary =
     highlights.length > 0
       ? highlights.map((item) => `[${item.id}] ${item.claim}`).join("\n")
-      : "No verified findings yet. Available evidence was insufficient for business synthesis.";
+      : `No verified findings could be synthesized. ${reasons[0] || "Available evidence was insufficient."}`;
 
   const scorecard = computeBusinessScorecard({
     ratings: [],
@@ -348,12 +348,13 @@ export async function runCommitteeAgent(
     supportedClaimCount: evidence.claims.length,
     evidence: evidence.claims,
     sampleReport: evidence.sampleReport,
+    coverageLevel: businessEligibility.coverageLevel,
     generatedAt: new Date().toISOString(),
   };
 
   if (!businessEligibility.eligible) {
     console.log(
-      "[Committee] Insufficient verified evidence for business synthesis. Skipping Gemini."
+      `[Committee] Coverage level=${businessEligibility.coverageLevel} (${evidence.claims.length} claims). Skipping broad Gemini synthesis.`
     );
 
     return {
